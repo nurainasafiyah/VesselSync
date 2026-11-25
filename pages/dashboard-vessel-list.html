@@ -556,7 +556,7 @@
 
       .quick-actions {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 13px;
       }
 
@@ -621,6 +621,23 @@
       .action-label {
         font-size: 11px;
         font-weight: 620;
+      }
+
+      .recurring-summary {
+        display: grid;
+        gap: 3px;
+      }
+
+      .recurring-summary strong {
+        color: var(--maroon);
+        font-size: 17px;
+        font-weight: 680;
+        line-height: 1;
+      }
+
+      .recurring-summary span {
+        color: #858e98;
+        font-size: 9px;
       }
 
       .action-arrow {
@@ -1241,13 +1258,13 @@
             </svg>
             Maintenance
           </button>
-          <button class="nav-item" type="button" data-section="Repair History">
+          <a class="nav-item" href="repair-history.html">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M3.1 5.2h13.8M3.1 9.9h13.8M3.1 14.6h8" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
               <circle cx="15" cy="14.6" r="2" stroke="currentColor" stroke-width="1.4" />
             </svg>
             Repair History
-          </button>
+          </a>
           <button class="nav-item" type="button" data-section="Reports">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M4 16.5V10M8 16.5V6.5M12 16.5V9M16 16.5V3.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" />
@@ -1440,6 +1457,22 @@
                   <path d="M4 10h12m-4-4 4 4-4 4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
                 </svg>
               </button>
+              <a class="quick-action" href="repair-history.html" aria-label="View recurring issues across the fleet">
+                <span class="action-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" fill="none">
+                    <path d="M10 3.2 17 16H3l7-12.8Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" />
+                    <path d="M10 7.3v4.1M10 14h.01" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" />
+                  </svg>
+                </span>
+                <span class="recurring-summary">
+                  <span class="action-label">Recurring Issues</span>
+                  <strong id="recurring-fault-count" aria-live="polite">—</strong>
+                  <span>Across the fleet</span>
+                </span>
+                <svg class="action-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 10h12m-4-4 4 4-4 4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+                </svg>
+              </a>
             </div>
           </section>
 
@@ -1675,6 +1708,41 @@
           renderVessels();
         }
 
+        async function loadRecurringIssueCount() {
+          const recurringCount = document.querySelector("#recurring-fault-count");
+          const repairs = [];
+
+          for (let offset = 0; ; offset += 1000) {
+            const { data, error } = await supabaseClient
+              .from("repairs")
+              .select("vessel_id, repair_title")
+              .order("repair_date", { ascending: false })
+              .order("id", { ascending: true })
+              .range(offset, offset + 999);
+
+            if (error) {
+              console.error("Unable to load repairs for the recurring-issue summary.", error);
+              recurringCount.textContent = "—";
+              showToast("Recurring issues could not be loaded.");
+              return;
+            }
+
+            repairs.push(...data);
+            if (data.length < 1000) break;
+          }
+
+          const issueCounts = new Map();
+          repairs.forEach((repair) => {
+            const fault = String(repair.repair_title || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+            if (!repair.vessel_id || !fault) return;
+            const key = `${repair.vessel_id}\u0000${fault}`;
+            issueCounts.set(key, (issueCounts.get(key) || 0) + 1);
+          });
+          recurringCount.textContent = String(
+            [...issueCounts.values()].filter((count) => count > 1).length,
+          );
+        }
+
       function showToast(message) {
         window.clearTimeout(toastTimeout);
         toastMessage.textContent = message;
@@ -1736,6 +1804,11 @@
       });
 
       loadVessels();
+      loadRecurringIssueCount().catch((error) => {
+        console.error("Unexpected error loading the recurring-issue summary.", error);
+        document.querySelector("#recurring-fault-count").textContent = "Unavailable";
+        showToast("Recurring issues could not be loaded.");
+      });
     </script>
     <style>
       .visually-hidden {

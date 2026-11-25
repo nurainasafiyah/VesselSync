@@ -436,6 +436,82 @@
         color: #a87520;
       }
 
+      .repair-table-wrap {
+        overflow-x: auto;
+        border: 1px solid #e9ebef;
+        border-radius: 8px;
+      }
+
+      .repair-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      .repair-table th {
+        height: 41px;
+        padding: 0 13px;
+        background: #fafbfc;
+        color: #89929d;
+        font-size: 9px;
+        font-weight: 630;
+      }
+
+      .repair-table td {
+        min-height: 51px;
+        padding: 13px;
+        border-top: 1px solid #eff0f2;
+        color: #515c68;
+        font-size: 10px;
+      }
+
+      .repair-fault-cell {
+        white-space: normal;
+      }
+
+      .recurring-badge {
+        display: inline-flex;
+        min-height: 20px;
+        align-items: center;
+        margin-left: 7px;
+        padding: 0 8px;
+        border-radius: 20px;
+        background: #fbf3e5;
+        color: #9b6819;
+        font-size: 9px;
+        font-weight: 620;
+        white-space: nowrap;
+      }
+
+      .repair-status {
+        display: inline-flex;
+        min-height: 22px;
+        align-items: center;
+        padding: 0 9px;
+        border-radius: 20px;
+        background: #f0f1f3;
+        color: #69737f;
+        font-size: 9px;
+        font-weight: 570;
+        white-space: nowrap;
+      }
+
+      .repair-status[data-status="completed"] {
+        background: #edf6f0;
+        color: #39805c;
+      }
+
+      .repair-status[data-status="pending"] {
+        background: #fbf3e5;
+        color: #a87520;
+      }
+
+      .repair-status[data-status="in progress"] {
+        background: #edf3fa;
+        color: #567ca6;
+      }
+
       .profile-actions {
         display: flex;
         flex: 0 0 auto;
@@ -809,13 +885,13 @@
             </svg>
             Maintenance
           </button>
-          <button class="nav-item" type="button" data-coming-soon="Repair History">
+          <a class="nav-item" href="repair-history.html">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M3.1 5.2h13.8M3.1 9.9h13.8M3.1 14.6h8" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
               <circle cx="15" cy="14.6" r="2" stroke="currentColor" stroke-width="1.4" />
             </svg>
             Repair History
-          </button>
+          </a>
           <button class="nav-item" type="button" data-coming-soon="Reports">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M4 16.5V10M8 16.5V6.5M12 16.5V9M16 16.5V3.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" />
@@ -1026,15 +1102,17 @@
               tabindex="0"
               hidden
             >
-              <div class="empty-state">
-                <span class="empty-icon" aria-hidden="true">
-                  <svg viewBox="0 0 20 20" fill="none">
-                    <path d="M4 4.2h8.7a2.1 2.1 0 0 1 2.1 2.1v9.5H6.1A2.1 2.1 0 0 1 4 13.7V4.2Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
-                    <path d="M6.7 7h5.1M6.7 9.8h5.1M6.7 12.6h3.3" stroke="currentColor" stroke-linecap="round" stroke-width="1.35" />
-                  </svg>
-                </span>
-                <strong>No repair records found for this vessel.</strong>
-                <p>Repair jobs and service history for this vessel will appear here.</p>
+              <div id="repairs-content" aria-live="polite">
+                <div class="empty-state">
+                  <span class="empty-icon" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none">
+                      <path d="M4 4.2h8.7a2.1 2.1 0 0 1 2.1 2.1v9.5H6.1A2.1 2.1 0 0 1 4 13.7V4.2Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
+                      <path d="M6.7 7h5.1M6.7 9.8h5.1M6.7 12.6h3.3" stroke="currentColor" stroke-linecap="round" stroke-width="1.35" />
+                    </svg>
+                  </span>
+                  <strong>Loading repair history...</strong>
+                  <p>Retrieving repair jobs for this vessel.</p>
+                </div>
               </div>
             </section>
           </section>
@@ -1050,9 +1128,12 @@
       <span id="toast-message"></span>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
     <script>
       const sampleVessel = {
         name: "OBM Pioneer",
+        id: "",
         registration: "OBM-2024-001",
         imo: "1234567",
         type: "Tug Boat",
@@ -1160,6 +1241,114 @@
             <p>Equipment information can be added to this vessel record.</p>
           </div>`;
       }
+
+      function formatRepairDate(value) {
+        if (!value) return "—";
+        const date = new Date(`${value}T00:00:00`);
+        return Number.isNaN(date.getTime())
+          ? "—"
+          : new Intl.DateTimeFormat("en", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            }).format(date);
+      }
+
+      function normalizeFault(value) {
+        return String(value || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+      }
+
+      async function loadVesselRepairs() {
+        const repairsContent = document.querySelector("#repairs-content");
+        if (!vessel.id) {
+          repairsContent.innerHTML = `
+            <div class="empty-state">
+              <strong>No repair records found for this vessel.</strong>
+              <p>Repair jobs and service history for this vessel will appear here.</p>
+            </div>`;
+          return;
+        }
+
+        const repairs = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data, error } = await supabaseClient
+            .from("repairs")
+            .select("repair_title, repair_description, repair_date, status")
+            .eq("vessel_id", vessel.id)
+            .order("repair_date", { ascending: false })
+            .order("id", { ascending: true })
+            .range(offset, offset + 999);
+
+          if (error) {
+            console.error("Unable to load repair history for this vessel.", error);
+            repairsContent.innerHTML = `
+              <div class="empty-state">
+                <strong>Repair history could not be loaded.</strong>
+                <p>Please refresh the page and try again.</p>
+              </div>`;
+            return;
+          }
+
+          repairs.push(...data);
+          if (data.length < 1000) break;
+        }
+
+        if (repairs.length === 0) {
+          repairsContent.innerHTML = `
+            <div class="empty-state">
+              <strong>No repair records found for this vessel.</strong>
+              <p>Repair jobs and service history for this vessel will appear here.</p>
+            </div>`;
+          return;
+        }
+
+        const issueCounts = new Map();
+        repairs.forEach((repair) => {
+          const fault = normalizeFault(repair.repair_title);
+          if (fault) issueCounts.set(fault, (issueCounts.get(fault) || 0) + 1);
+        });
+
+        repairsContent.innerHTML = `
+          <div class="repair-table-wrap">
+            <table class="repair-table">
+              <thead>
+                <tr>
+                  <th scope="col">Repair Job/Fault</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${repairs.map((repair) => {
+                  const fault = normalizeFault(repair.repair_title);
+                  const isRecurring = fault && issueCounts.get(fault) > 1;
+                  const status = String(repair.status || "—");
+                  return `
+                    <tr>
+                      <td class="repair-fault-cell">
+                        <strong>${escapeHtml(repair.repair_title || "—")}</strong>
+                        ${isRecurring ? '<span class="recurring-badge">Recurring Issue</span>' : ""}
+                        ${repair.repair_description
+                          ? `<div>${escapeHtml(repair.repair_description)}</div>`
+                          : ""}
+                      </td>
+                      <td><span class="repair-status" data-status="${escapeHtml(status.toLocaleLowerCase())}">${escapeHtml(status)}</span></td>
+                      <td>${escapeHtml(formatRepairDate(repair.repair_date))}</td>
+                    </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>`;
+      }
+
+      loadVesselRepairs().catch((error) => {
+        console.error("Unexpected error loading repair history for this vessel.", error);
+        document.querySelector("#repairs-content").innerHTML = `
+          <div class="empty-state">
+            <strong>Repair history could not be loaded.</strong>
+            <p>Please refresh the page and try again.</p>
+          </div>`;
+      });
 
       const tabs = [...document.querySelectorAll('[role="tab"]')];
 
