@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Review and manage incoming VesselSync service bookings."
+    />
+    <meta name="theme-color" content="#f5f7fa" />
+    <title>Booking Requests | VesselSync</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family:
+          Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #202630;
+        background: #f5f7fa;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        --maroon: #800000;
+        --maroon-dark: #680b18;
+        --muted: #74808d;
+        --line: #e7e9ed;
+        --canvas: #f5f7fa;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 1150px;
+        min-height: 100vh;
+        margin: 0;
+        background: var(--canvas);
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid rgb(128 0 0 / 22%);
+        outline-offset: 3px;
+      }
+
+      .sidebar {
+        position: fixed;
+        z-index: 5;
+        inset: 0 auto 0 0;
+        display: flex;
+        width: 250px;
+        flex-direction: column;
+        border-right: 1px solid #e9ebef;
+        background: #fff;
+      }
+
+      .brand-lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 11px;
+        padding: 27px 24px 31px;
+        color: #202630;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid #eadcdd;
+        border-radius: 11px;
+        background: #fbf6f6;
+        color: var(--maroon);
+      }
+
+      .brand-mark svg {
+        width: 22px;
+        height: 22px;
+      }
+
+      .brand-name {
+        font-size: 17px;
+        font-weight: 720;
+        letter-spacing: -0.045em;
+      }
+
+      .brand-name span {
+        font-weight: 460;
+      }
+
+      .nav-label {
+        margin: 0;
+        padding: 0 24px 11px;
+        color: #9aa2ad;
+        font-size: 9px;
+        font-weight: 690;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+
+      .primary-nav {
+        display: grid;
+        gap: 5px;
+        padding: 0 12px;
+      }
+
+      .nav-item {
+        display: flex;
+        min-height: 43px;
+        align-items: center;
+        gap: 12px;
+        padding: 0 12px;
+        border-radius: 7px;
+        color: #65707c;
+        font-size: 12px;
+        font-weight: 540;
+        text-decoration: none;
+        transition:
+          background 140ms ease,
+          color 140ms ease;
+      }
+
+      .nav-item:hover {
+        background: #f7f5f5;
+        color: #303943;
+      }
+
+      .nav-item.is-active {
+        background: #f8eeee;
+        color: var(--maroon);
+        font-weight: 650;
+      }
+
+      .nav-item svg {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 auto;
+      }
+
+      .nav-count {
+        display: inline-flex;
+        min-width: 20px;
+        height: 19px;
+        align-items: center;
+        justify-content: center;
+        margin-left: auto;
+        padding: 0 5px;
+        border-radius: 20px;
+        background: rgb(128 0 0 / 9%);
+        color: var(--maroon);
+        font-size: 9px;
+        font-weight: 680;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .sidebar-bottom {
+        display: grid;
+        gap: 16px;
+        margin-top: auto;
+        padding: 17px 12px 18px;
+      }
+
+      .workspace-card {
+        display: grid;
+        gap: 5px;
+        padding: 14px;
+        border: 1px solid #eee9e9;
+        border-radius: 9px;
+        background: #fcfafa;
+      }
+
+      .workspace-label {
+        color: #969ea7;
+        font-size: 9px;
+        font-weight: 650;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .workspace-name {
+        color: #414b56;
+        font-size: 11px;
+        font-weight: 620;
+      }
+
+      .workspace-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #858e98;
+        font-size: 10px;
+      }
+
+      .workspace-status::before {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #4a9d77;
+        content: "";
+      }
+
+      .logout-link {
+        display: flex;
+        min-height: 41px;
+        align-items: center;
+        gap: 11px;
+        padding: 0 12px;
+        border-radius: 7px;
+        color: #66717d;
+        font-size: 12px;
+        text-decoration: none;
+        transition:
+          background 140ms ease,
+          color 140ms ease;
+      }
+
+      .logout-link:hover {
+        background: #f8eeee;
+        color: var(--maroon);
+      }
+
+      .logout-link svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .main-area {
+        min-height: 100vh;
+        margin-left: 250px;
+      }
+
+      .main-content {
+        width: min(100%, 1700px);
+        margin: 0 auto;
+        padding: 40px;
+      }
+
+      .breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: #98a0a9;
+        font-size: 11px;
+      }
+
+      .breadcrumb svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .breadcrumb strong {
+        color: #59636f;
+        font-weight: 570;
+      }
+
+      .page-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 22px;
+        margin: 34px 0 27px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 10px;
+        color: var(--maroon);
+        font-size: 9px;
+        font-weight: 690;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+
+      .eyebrow::before {
+        width: 18px;
+        height: 1px;
+        background: #bd8589;
+        content: "";
+      }
+
+      h1 {
+        margin: 0;
+        color: #222b35;
+        font-size: 30px;
+        font-weight: 640;
+        letter-spacing: -0.055em;
+      }
+
+      .page-subtitle {
+        margin: 9px 0 0;
+        color: #7d8792;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+
+      .header-date {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        border: 1px solid #e8eaee;
+        border-radius: 7px;
+        background: #fff;
+        color: #727d89;
+        font-size: 10px;
+        white-space: nowrap;
+      }
+
+      .header-date svg {
+        width: 15px;
+        height: 15px;
+        color: #929ba5;
+      }
+
+      .requests-card {
+        overflow: hidden;
+        border: 1px solid #e8eaee;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 3px 12px rgb(39 46 56 / 3%);
+      }
+
+      .table-toolbar {
+        display: flex;
+        min-height: 75px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 15px 20px;
+        border-bottom: 1px solid #eceef1;
+      }
+
+      .table-title h2 {
+        margin: 0;
+        color: #343e49;
+        font-size: 12px;
+        font-weight: 650;
+      }
+
+      .table-title p {
+        margin: 5px 0 0;
+        color: #929aa4;
+        font-size: 10px;
+      }
+
+      .request-count {
+        display: inline-flex;
+        min-width: 22px;
+        height: 20px;
+        align-items: center;
+        justify-content: center;
+        margin-left: 5px;
+        padding: 0 6px;
+        border-radius: 20px;
+        background: #f2eeee;
+        color: var(--maroon);
+        font-size: 9px;
+        font-weight: 650;
+        vertical-align: 1px;
+      }
+
+      .toolbar-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #79838e;
+        font-size: 10px;
+      }
+
+      .toolbar-label svg {
+        width: 15px;
+        height: 15px;
+        color: #9099a3;
+      }
+
+      .table-scroll {
+        overflow-x: auto;
+      }
+
+      .booking-table {
+        width: 100%;
+        min-width: 1060px;
+        border-collapse: collapse;
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      .booking-table th {
+        height: 46px;
+        padding: 0 16px;
+        background: #fafbfc;
+        color: #858f9a;
+        font-size: 9px;
+        font-weight: 640;
+      }
+
+      .booking-table td {
+        height: 72px;
+        padding: 0 16px;
+        border-top: 1px solid #eff0f2;
+        color: #616d79;
+        font-size: 10px;
+      }
+
+      .booking-table tbody tr {
+        transition: background 130ms ease;
+      }
+
+      .booking-table tbody tr:hover {
+        background: #fdfbfb;
+      }
+
+      .vessel-cell {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .vessel-icon {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid #e8eaee;
+        border-radius: 8px;
+        background: #f6f8fa;
+        color: #727f8d;
+      }
+
+      .vessel-icon svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .vessel-name {
+        color: #37414c;
+        font-size: 10px;
+        font-weight: 640;
+      }
+
+      .vessel-owner {
+        display: block;
+        margin-top: 4px;
+        color: #9aa2ab;
+        font-size: 9px;
+      }
+
+      .registration-number {
+        color: #525d69 !important;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.025em;
+      }
+
+      .service-name {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #434e59;
+        font-weight: 560;
+      }
+
+      .service-name svg {
+        width: 15px;
+        height: 15px;
+        color: #8c96a0;
+      }
+
+      .date-cell {
+        color: #515c68 !important;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .time-cell {
+        color: #626d78 !important;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status-badge {
+        display: inline-flex;
+        min-height: 23px;
+        align-items: center;
+        gap: 6px;
+        padding: 0 10px;
+        border-radius: 20px;
+        font-size: 9px;
+        font-weight: 630;
+      }
+
+      .status-badge::before {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: currentColor;
+        content: "";
+      }
+
+      .status-pending {
+        background: #fef3c7;
+        color: #92400e;
+      }
+
+      .status-approved {
+        background: #d1fae5;
+        color: #065f46;
+      }
+
+      .status-rejected {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+
+      .actions-cell {
+        text-align: right;
+      }
+
+      .row-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .action-button {
+        display: inline-flex;
+        min-height: 29px;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        color: #fff;
+        cursor: pointer;
+        font-size: 9px;
+        font-weight: 620;
+        transition:
+          background 130ms ease,
+          box-shadow 130ms ease,
+          opacity 130ms ease,
+          transform 130ms ease;
+      }
+
+      .action-button:hover:not(:disabled) {
+        box-shadow: 0 3px 8px rgb(25 37 31 / 14%);
+        transform: translateY(-1px);
+      }
+
+      .action-button svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      .approve-button {
+        background: #10b981;
+      }
+
+      .approve-button:hover:not(:disabled) {
+        background: #059669;
+      }
+
+      .reject-button {
+        background: #ef4444;
+      }
+
+      .reject-button:hover:not(:disabled) {
+        background: #dc2626;
+      }
+
+      .action-button:disabled {
+        cursor: not-allowed;
+        opacity: 0.47;
+      }
+
+      .table-footer {
+        display: flex;
+        min-height: 47px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 0 20px;
+        border-top: 1px solid #eceef1;
+        color: #929aa4;
+        font-size: 9px;
+      }
+
+      .table-footer strong {
+        color: #606b76;
+        font-weight: 620;
+      }
+
+      .footer-live {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .footer-live::before {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #d29b35;
+        content: "";
+      }
+
+      .toast {
+        position: fixed;
+        z-index: 20;
+        right: 24px;
+        bottom: 24px;
+        display: flex;
+        max-width: 440px;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 17px;
+        border: 1px solid #0da674;
+        border-radius: 8px;
+        background: #059669;
+        box-shadow: 0 9px 24px rgb(5 150 105 / 23%);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 580;
+        line-height: 1.5;
+        opacity: 1;
+        transform: translateY(0);
+        transition:
+          opacity 280ms ease,
+          transform 280ms ease;
+      }
+
+      .toast[hidden] {
+        display: none;
+      }
+
+      .toast.is-hiding {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      .toast svg {
+        width: 17px;
+        height: 17px;
+        flex: 0 0 auto;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand-lockup" href="dashboard-vessel-list.html#dashboard" aria-label="VesselSync dashboard">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M4 16.2 6.1 8h11.8l2.1 8.2-2.6 3H6.6l-2.6-3Z"
+              stroke="currentColor"
+              stroke-linejoin="round"
+              stroke-width="1.5"
+            />
+            <path
+              d="M8.2 8V5.8h7.6V8M12 5.8V3.5M7 12.2h10"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+        <span class="brand-name">Vessel<span>Sync</span></span>
+      </a>
+
+      <p class="nav-label">Workspace</p>
+      <nav class="primary-nav" aria-label="Workspace">
+        <a class="nav-item" href="dashboard-vessel-list.html#dashboard">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="2.8" y="2.8" width="6" height="6" rx="1.3" stroke="currentColor" stroke-width="1.4" />
+            <rect x="11.2" y="2.8" width="6" height="6" rx="1.3" stroke="currentColor" stroke-width="1.4" />
+            <rect x="2.8" y="11.2" width="6" height="6" rx="1.3" stroke="currentColor" stroke-width="1.4" />
+            <rect x="11.2" y="11.2" width="6" height="6" rx="1.3" stroke="currentColor" stroke-width="1.4" />
+          </svg>
+          Dashboard
+        </a>
+        <a class="nav-item" href="dashboard-vessel-list.html#vessel-list">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="m2.8 11.1 1.8-6.3h10.8l1.8 6.3-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" />
+            <path d="M6.7 4.8V3h6.6v1.8M4.5 9.4h11" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+            <path d="M3.3 16.2c1.2-.8 2.3-.8 3.5 0s2.3.8 3.5 0 2.3-.8 3.5 0 2.3.8 3.5 0" stroke="currentColor" stroke-linecap="round" stroke-width="1.3" />
+          </svg>
+          Vessels
+        </a>
+        <a class="nav-item is-active" href="bookings.html" aria-current="page">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="3" y="4.3" width="14" height="12.2" rx="1.7" stroke="currentColor" stroke-width="1.4" />
+            <path d="M6.5 2.8v3M13.5 2.8v3M3.2 8h13.6M6.4 11h2.2M11.4 11h2.2M6.4 14h2.2" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+          </svg>
+          Bookings
+          <span class="nav-count" id="sidebar-pending-count">3</span>
+        </a>
+        <a class="nav-item" href="repair-history.html">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4 4.2h8.7a2.1 2.1 0 0 1 2.1 2.1v9.5H6.1A2.1 2.1 0 0 1 4 13.7V4.2Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
+            <path d="M6.7 7h5.1M6.7 9.8h5.1M6.7 12.6H10" stroke="currentColor" stroke-linecap="round" stroke-width="1.35" />
+          </svg>
+          Repair History
+        </a>
+        <a class="nav-item" href="dashboard-vessel-list.html#reports">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4 16.5V10M8 16.5V6.5M12 16.5V9M16 16.5V3.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" />
+            <path d="M2.8 17.2h14.4" stroke="currentColor" stroke-linecap="round" stroke-width="1.3" />
+          </svg>
+          Reports
+        </a>
+        <a class="nav-item" href="dashboard-vessel-list.html#settings">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.4" />
+            <path d="M10 2.8v1.1M10 16.1v1.1M17.2 10h-1.1M3.9 10H2.8M15.1 4.9l-.8.8M5.7 14.3l-.8.8M15.1 15.1l-.8-.8M5.7 5.7l-.8-.8" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+            <circle cx="10" cy="10" r="5.6" stroke="currentColor" stroke-width="1.4" />
+          </svg>
+          Settings
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="workspace-card">
+          <span class="workspace-label">Organization</span>
+          <span class="workspace-name">OBM Technic</span>
+          <span class="workspace-status">Workspace active</span>
+        </div>
+        <a class="logout-link" href="index.html">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M8.1 4H4.4a1.4 1.4 0 0 0-1.4 1.4v9.2A1.4 1.4 0 0 0 4.4 16h3.7M12.2 6.2l3.8 3.8-3.8 3.8M7.1 10h8.7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+          </svg>
+          Log Out
+        </a>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <div class="main-content">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="m2.5 7.1 5.5-4.3 5.5 4.3v6a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8v-6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.2" />
+            <path d="M6.2 13.9V9h3.6v4.9" stroke="currentColor" stroke-linejoin="round" stroke-width="1.2" />
+          </svg>
+          <span>Workspace</span>
+          <span aria-hidden="true">/</span>
+          <strong>Bookings</strong>
+        </nav>
+
+        <header class="page-header">
+          <div>
+            <p class="eyebrow">Service management</p>
+            <h1>Booking Requests</h1>
+            <p class="page-subtitle">
+              Review and approve incoming service requests from vessel owners.
+            </p>
+          </div>
+          <div class="header-date">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="3" y="4.3" width="14" height="12.2" rx="1.7" stroke="currentColor" stroke-width="1.4" />
+              <path d="M6.5 2.8v3M13.5 2.8v3M3.2 8h13.6" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+            </svg>
+            <span id="today-label"></span>
+          </div>
+        </header>
+
+        <section class="requests-card" aria-labelledby="requests-heading">
+          <div class="table-toolbar">
+            <div class="table-title">
+              <h2 id="requests-heading">
+                Incoming service requests
+                <span class="request-count" id="request-count">3</span>
+              </h2>
+              <p>Review the requested service and respond to each vessel owner.</p>
+            </div>
+            <span class="toolbar-label">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 2.8v1.1M10 16.1v1.1M17.2 10h-1.1M3.9 10H2.8M15.1 4.9l-.8.8M5.7 14.3l-.8.8M15.1 15.1l-.8-.8M5.7 5.7l-.8-.8" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+                <circle cx="10" cy="10" r="5.6" stroke="currentColor" stroke-width="1.4" />
+                <circle cx="10" cy="10" r="2.1" stroke="currentColor" stroke-width="1.3" />
+              </svg>
+              Updated just now
+            </span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="booking-table">
+              <thead>
+                <tr>
+                  <th scope="col">Vessel Name</th>
+                  <th scope="col">Registration Number</th>
+                  <th scope="col">Service Requested</th>
+                  <th scope="col">Date Requested</th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="actions-cell">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="booking-requests">
+                <tr data-booking-row>
+                  <td>
+                    <div class="vessel-cell">
+                      <span class="vessel-icon" aria-hidden="true">
+                        <svg viewBox="0 0 20 20" fill="none">
+                          <path d="m2.8 11 1.7-5.8h11l1.7 5.8-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
+                          <path d="M6.7 5.2V3.5h6.6v1.7M4.2 9.3h11.6" stroke="currentColor" stroke-linecap="round" stroke-width="1.35" />
+                        </svg>
+                      </span>
+                      <span>
+                        <span class="vessel-name">OBM Pioneer</span>
+                        <span class="vessel-owner">Vessel owner</span>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="registration-number">OBM-2024-001</td>
+                  <td>
+                    <span class="service-name">
+                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M11.5 3.2a4.2 4.2 0 0 0-5.3 5.3l-3.1 3.1a1.8 1.8 0 0 0 2.5 2.5l3.1-3.1a4.2 4.2 0 0 0 5.3-5.3L11.6 8l-2.2-2.2 2.1-2.6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" />
+                      </svg>
+                      Engine Repair
+                    </span>
+                  </td>
+                  <td class="date-cell">15 Nov 2026</td>
+                  <td class="time-cell">9:00 AM</td>
+                  <td><span class="status-badge status-pending" data-status>Pending</span></td>
+                  <td class="actions-cell">
+                    <span class="row-actions">
+                      <button class="action-button approve-button" type="button" data-action="approve" aria-label="Approve booking for OBM Pioneer">
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path d="m3.3 8.2 2.7 2.6 6.7-6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+                        </svg>
+                        Approve
+                      </button>
+                      <button class="action-button reject-button" type="button" data-action="reject" aria-label="Reject booking for OBM Pioneer">Reject</button>
+                    </span>
+                  </td>
+                </tr>
+
+                <tr data-booking-row>
+                  <td>
+                    <div class="vessel-cell">
+                      <span class="vessel-icon" aria-hidden="true">
+                        <svg viewBox="0 0 20 20" fill="none">
+                          <path d="m2.8 11 1.7-5.8h11l1.7 5.8-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
+                          <path d="M6.7 5.2V3.5h6.6v1.7M4.2 9.3h11.6" stroke="currentColor" stroke-linecap="round" stroke-width="1.35" />
+                        </svg>
+                      </span>
+                      <span>
+                        <span class="vessel-name">OBM Explorer</span>
+                        <span class="vessel-owner">Vessel owner</span>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="registration-number">OBM-2023-042</td>
+                  <td>
+                    <span class="service-name">
+                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M10 2.8 4 5.1v4.2c0 3.1 2 5.6 6 7.9 4-2.3 6-4.8 6-7.9V5.1l-6-2.3Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
+                        <path d="m7.4 9.8 1.7 1.7 3.6-3.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" />
+                      </svg>
+                      Safety Check
+                    </span>
+                  </td>
+                  <td class="date-cell">16 Nov 2026</td>
+                  <td class="time-cell">11:00 AM</td>
+                  <td><span class="status-badge status-pending" data-status>Pending</span></td>
+                  <td class="actions-cell">
+                    <span class="row-actions">
+                      <button class="action-button approve-button" type="button" data-action="approve" aria-label="Approve booking for OBM Explorer">
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path d="m3.3 8.2 2.7 2.6 6.7-6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+                        </svg>
+                        Approve
+                      </button>
+                      <button class="action-button reject-button" type="button" data-action="reject" aria-label="Reject booking for OBM Explorer">Reject</button>
+                    </span>
+                  </td>
+                </tr>
+
+                <tr data-booking-row>
+                  <td>
+                    <div class="vessel-cell">
+                      <span class="vessel-icon" aria-hidden="true">
+                        <svg viewBox="0 0 20 20" fill="none">
+                          <path d="m2.8 11 1.7-5.8h11l1.7 5.8-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
+                          <path d="M6.7 5.2V3.5h6.6v1.7M4.2 9.3h11.6" stroke="currentColor" stroke-linecap="round" stroke-width="1.35" />
+                        </svg>
+                      </span>
+                      <span>
+                        <span class="vessel-name">Sea Star</span>
+                        <span class="vessel-owner">Vessel owner</span>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="registration-number">SS-2022-009</td>
+                  <td>
+                    <span class="service-name">
+                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="m2.8 11 1.7-5.8h11l1.7 5.8-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
+                        <path d="M6.7 5.2V3.5h6.6v1.7M4.2 9.3h11.6M3.4 16.2c1.2-.8 2.3-.8 3.4 0s2.3.8 3.4 0 2.3-.8 3.4 0 2.3.8 3.4 0" stroke="currentColor" stroke-linecap="round" stroke-width="1.25" />
+                      </svg>
+                      Hull Inspection
+                    </span>
+                  </td>
+                  <td class="date-cell">17 Nov 2026</td>
+                  <td class="time-cell">2:00 PM</td>
+                  <td><span class="status-badge status-pending" data-status>Pending</span></td>
+                  <td class="actions-cell">
+                    <span class="row-actions">
+                      <button class="action-button approve-button" type="button" data-action="approve" aria-label="Approve booking for Sea Star">
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path d="m3.3 8.2 2.7 2.6 6.7-6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+                        </svg>
+                        Approve
+                      </button>
+                      <button class="action-button reject-button" type="button" data-action="reject" aria-label="Reject booking for Sea Star">Reject</button>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <footer class="table-footer">
+            <span>Showing <strong id="visible-count">3</strong> booking requests</span>
+            <span class="footer-live" id="pending-summary">3 requests awaiting review</span>
+          </footer>
+        </section>
+      </div>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.4" />
+        <path d="m6.8 10.2 2.1 2.1 4.4-4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+      </svg>
+      <span id="toast-message"></span>
+    </div>
+
+    <script>
+      const requestRows = [...document.querySelectorAll("[data-booking-row]")];
+      const toast = document.querySelector("#toast");
+      const toastMessage = document.querySelector("#toast-message");
+      let toastTimers = [];
+
+      document.querySelector("#today-label").textContent = new Intl.DateTimeFormat(
+        "en",
+        { weekday: "short", day: "numeric", month: "short", year: "numeric" },
+      ).format(new Date());
+
+      function updatePendingCounts() {
+        const pending = requestRows.filter(
+          (row) => row.querySelector("[data-status]").textContent === "Pending",
+        ).length;
+        document.querySelector("#request-count").textContent =
+          String(requestRows.length);
+        document.querySelector("#visible-count").textContent =
+          String(requestRows.length);
+        document.querySelector("#sidebar-pending-count").textContent =
+          String(pending);
+        document.querySelector("#pending-summary").textContent = pending === 1
+          ? "1 request awaiting review"
+          : `${pending} requests awaiting review`;
+      }
+
+      function showToast(message) {
+        toastTimers.forEach((timer) => window.clearTimeout(timer));
+        toastTimers = [];
+        toast.classList.remove("is-hiding");
+        toastMessage.textContent = message;
+        toast.hidden = false;
+        toastTimers.push(window.setTimeout(() => {
+          toast.classList.add("is-hiding");
+        }, 2700));
+        toastTimers.push(window.setTimeout(() => {
+          toast.hidden = true;
+          toast.classList.remove("is-hiding");
+        }, 3000));
+      }
+
+      requestRows.forEach((row) => {
+        row.querySelectorAll("[data-action]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const status = row.querySelector("[data-status]");
+            const vesselName = row.querySelector(".vessel-name").textContent;
+            const action = button.dataset.action;
+
+            if (status.textContent !== "Pending") {
+              return;
+            }
+
+            const isApproved = action === "approve";
+            status.textContent = isApproved ? "Approved" : "Rejected";
+            status.classList.remove("status-pending");
+            status.classList.add(isApproved ? "status-approved" : "status-rejected");
+            row.querySelectorAll("[data-action]").forEach((actionButton) => {
+              actionButton.disabled = true;
+            });
+            row.setAttribute(
+              "aria-label",
+              `${vesselName} booking ${isApproved ? "approved" : "rejected"}`,
+            );
+            updatePendingCounts();
+
+            showToast(isApproved
+              ? "Booking approved. Confirmation email sent to owner."
+              : `Booking rejected for ${vesselName}.`);
+          });
+        });
+      });
+
+      updatePendingCounts();
+    </script>
+  </body>
+</html>
