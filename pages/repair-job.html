@@ -554,6 +554,100 @@
         line-height: 1.5;
       }
 
+      .line-items-section {
+        grid-column: 1 / -1;
+        padding-top: 20px;
+        border-top: 1px solid #eceef1;
+      }
+
+      .line-items-section .form-section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+
+      .line-items-section .form-section-heading h3 {
+        margin: 0;
+        color: #37414c;
+        font-size: 12px;
+        font-weight: 660;
+      }
+
+      .line-items-heading,
+      .line-item {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 0.6fr 0.8fr 0.8fr auto;
+        align-items: end;
+        gap: 10px;
+      }
+
+      .line-items-heading {
+        margin-bottom: 12px;
+        color: #46505c;
+        font-size: 11px;
+        font-weight: 630;
+      }
+
+      .line-items-list {
+        display: grid;
+        gap: 11px;
+      }
+
+      .line-item .field input {
+        width: 100%;
+        min-height: 41px;
+        padding: 0 9px;
+        border: 1px solid #dfe3e8;
+        border-radius: 7px;
+        background: #fff;
+        color: #37414c;
+        font-size: 10px;
+      }
+
+      .line-total {
+        min-height: 41px;
+        display: flex;
+        align-items: center;
+        color: #46505c;
+        font-size: 10px;
+        font-weight: 620;
+      }
+
+      .line-item-remove,
+      .line-item-add {
+        min-height: 35px;
+        padding: 0 11px;
+        border: 1px solid #dfe3e8;
+        border-radius: 7px;
+        background: #fff;
+        color: #65707c;
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      .line-item-add {
+        margin-top: 12px;
+        border-color: #e4d7d8;
+        color: var(--maroon);
+      }
+
+      .estimate-totals {
+        display: flex;
+        justify-content: flex-end;
+        gap: 24px;
+        margin-top: 15px;
+        color: #56616d;
+        font-size: 11px;
+      }
+
+      .estimate-totals strong {
+        margin-left: 7px;
+        color: #37414c;
+      }
+
       .field-error {
         min-height: 13px;
         color: #b43a3a;
@@ -688,6 +782,19 @@
       @media (max-width: 1120px) {
         .sidebar {
           width: 224px;
+        }
+
+        @media (max-width: 850px) {
+          .line-items-heading {
+            display: none;
+          }
+
+          .line-item {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            padding: 12px;
+            border: 1px solid #eceef1;
+            border-radius: 8px;
+          }
         }
 
         .main-area {
@@ -876,11 +983,11 @@
                 </div>
 
                 <div class="field field-full">
-                  <label for="repair-description">Repair Description <span class="required-mark">*</span></label>
+                  <label for="repair-description">Repair Scope / Work Done <span class="required-mark">*</span></label>
                   <textarea
                     id="repair-description"
                     name="description"
-                    placeholder="Describe the repair work required or completed..."
+                    placeholder="Describe the repair scope and work required or completed..."
                     required
                     aria-describedby="description-error"
                   ></textarea>
@@ -892,6 +999,22 @@
                   <input id="repair-date" name="date" type="date" required aria-describedby="date-error" />
                   <span class="field-error" id="date-error"></span>
                 </div>
+
+                <section class="line-items-section" aria-labelledby="line-items-title">
+                  <div class="form-section-heading">
+                    <h3 id="line-items-title">Commercial &amp; Itemized Quotation Breakdown</h3>
+                    <span class="field-hint">Optional · quotation-ready estimate</span>
+                  </div>
+                  <div class="line-items-heading" aria-hidden="true">
+                    <span>Item / Part Description</span><span>Model / Spec</span><span>Quantity</span><span>Unit Cost (RM)</span><span>Line Total</span><span></span>
+                  </div>
+                  <div class="line-items-list" id="line-items-list"></div>
+                  <button class="line-item-add" id="add-line-item" type="button">+ Add Line Item</button>
+                  <div class="estimate-totals" aria-live="polite">
+                    <span>Subtotal<strong id="repair-subtotal">RM 0.00</strong></span>
+                    <span>Estimated Total<strong id="repair-estimated-total">RM 0.00</strong></span>
+                  </div>
+                </section>
               </div>
 
               <footer class="form-actions">
@@ -939,6 +1062,53 @@
       const jobStatusInput = document.querySelector("#job-status");
       const linkedVessel = document.querySelector("#linked-vessel");
       const linkIndicator = document.querySelector("#link-indicator");
+      const lineItemsList = document.querySelector("#line-items-list");
+      const subtotalOutput = document.querySelector("#repair-subtotal");
+      const estimatedTotalOutput = document.querySelector("#repair-estimated-total");
+
+      function formatMoney(amount) {
+        return new Intl.NumberFormat("en-MY", {
+          style: "currency",
+          currency: "MYR",
+        }).format(amount);
+      }
+
+      function recalculateLineItems() {
+        let subtotal = 0;
+        lineItemsList.querySelectorAll(".line-item").forEach((row) => {
+          const quantity = Number(row.querySelector("[data-line-quantity]").value) || 0;
+          const unitCost = Number(row.querySelector("[data-line-unit-cost]").value) || 0;
+          const total = quantity * unitCost;
+          subtotal += total;
+          row.querySelector("[data-line-total]").textContent = formatMoney(total);
+        });
+        subtotalOutput.textContent = formatMoney(subtotal);
+        estimatedTotalOutput.textContent = formatMoney(subtotal);
+      }
+
+      function addLineItem() {
+        const row = document.createElement("div");
+        row.className = "line-item";
+        row.innerHTML = `
+          <div class="field"><label>Item / Part Description</label><input data-line-description type="text" placeholder="e.g. Fuel filter" /></div>
+          <div class="field"><label>Model / Spec</label><input data-line-model type="text" placeholder="Part number or spec" /></div>
+          <div class="field"><label>Quantity</label><input data-line-quantity type="number" min="0" step="any" value="1" /></div>
+          <div class="field"><label>Unit Cost (RM)</label><input data-line-unit-cost type="number" min="0" step="0.01" placeholder="0.00" /></div>
+          <div class="field"><label>Line Total</label><span class="line-total" data-line-total>RM 0.00</span></div>
+          <button class="line-item-remove" type="button" aria-label="Remove line item">Remove</button>`;
+        row.querySelectorAll("[data-line-quantity], [data-line-unit-cost]").forEach((input) => {
+          input.addEventListener("input", recalculateLineItems);
+        });
+        row.querySelector(".line-item-remove").addEventListener("click", () => {
+          row.remove();
+          recalculateLineItems();
+        });
+        lineItemsList.append(row);
+        recalculateLineItems();
+      }
+
+      document.querySelector("#add-line-item").addEventListener("click", addLineItem);
+      addLineItem();
 
       document.querySelector("#today-label").textContent = new Intl.DateTimeFormat(
         "en",
@@ -1059,6 +1229,12 @@
       repairForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         repairForm.dataset.submitted = "true";
+        const invalidLineInput = lineItemsList.querySelector('input[type="number"]:invalid');
+        if (invalidLineInput) {
+          showError("Quantity and unit cost must be zero or greater.");
+          invalidLineInput.focus();
+          return;
+        }
         const invalidFields = requiredFields.filter((field) => !validateField(field));
 
         if (invalidFields.length > 0) {
@@ -1098,12 +1274,32 @@
             return;
           }
 
+          const lineItems = [...lineItemsList.querySelectorAll(".line-item")]
+            .map((row) => {
+              const quantity = Number(row.querySelector("[data-line-quantity]").value) || 0;
+              const unitCost = Number(row.querySelector("[data-line-unit-cost]").value) || 0;
+              return {
+                description: row.querySelector("[data-line-description]").value.trim(),
+                model_spec: row.querySelector("[data-line-model]").value.trim(),
+                quantity,
+                unit_cost: unitCost,
+                line_total: Math.round(quantity * unitCost * 100) / 100,
+              };
+            })
+            .filter((item) => item.description || item.model_spec || item.unit_cost > 0);
+          const subtotal = Math.round(
+            lineItems.reduce((sum, item) => sum + item.line_total, 0) * 100,
+          ) / 100;
+
           const { error: insertError } = await supabaseClient.from("repairs").insert({
             vessel_id: vesselSelect.value,
             repair_title: repairTitleInput.value.trim(),
             repair_description: repairDescriptionInput.value.trim(),
             repair_date: repairDateInput.value,
             status: jobStatusInput.value,
+            line_items: lineItems,
+            subtotal,
+            estimated_total: subtotal,
             created_by: authData.user.id,
           });
 
@@ -1111,13 +1307,15 @@
             console.error("Unable to create repair record.", insertError);
             showError(
               insertError.code === "42703" || insertError.code === "PGRST204"
-                ? "The repairs table is missing the required status field."
+                ? "The repairs table is missing required Sprint 2 fields. Apply supabase-sprint2-feedback.sql and try again."
                 : "The repair record could not be created. Please try again.",
             );
             return;
           }
 
           repairForm.reset();
+          lineItemsList.replaceChildren();
+          addLineItem();
           repairForm.dataset.submitted = "false";
           requiredFields.forEach((field) => {
             field.input.removeAttribute("aria-invalid");

@@ -995,6 +995,12 @@
         white-space: normal;
       }
 
+      .repair-description strong {
+        display: block;
+        margin-top: 3px;
+        color: #46515c;
+      }
+
       .history-empty {
         min-height: 150px;
         text-align: center;
@@ -1950,6 +1956,16 @@
             }).format(date);
       }
 
+      function formatRepairMoney(value) {
+        const amount = Number(value);
+        return Number.isFinite(amount)
+          ? new Intl.NumberFormat("en-MY", {
+              style: "currency",
+              currency: "MYR",
+            }).format(amount)
+          : "—";
+      }
+
       async function fetchAllRows(queryForRange) {
         const rows = [];
         for (let offset = 0; ; offset += 1000) {
@@ -2021,8 +2037,18 @@
                   <span class="repair-fault">${escapeHistoryHtml(repair.repair_title || "—")}</span>
                   ${isRecurring ? '<span class="recurring-badge">Recurring Issue</span>' : ""}
                   ${repair.repair_description
-                    ? `<span class="repair-description">${escapeHistoryHtml(repair.repair_description)}</span>`
+                    ? `<span class="repair-description"><strong>Repair Scope / Work Done:</strong>${escapeHistoryHtml(repair.repair_description)}</span>`
                     : ""}
+                  ${(() => {
+                    const items = VesselSyncData.parseJsonArray(repair.line_items)
+                      .filter((item) => item && typeof item === "object");
+                    if (items.length === 0 && repair.estimated_total == null) return "";
+                    return `<span class="repair-description">
+                      <strong>Commercial &amp; Itemized Quotation Breakdown</strong>
+                      ${items.map((item) => `${escapeHistoryHtml(item.description || item.item_description || "Item")}${item.model_spec ? ` · ${escapeHistoryHtml(item.model_spec)}` : ""} · Qty ${escapeHistoryHtml(String(item.quantity ?? 0))} × ${escapeHistoryHtml(formatRepairMoney(item.unit_cost))} = ${escapeHistoryHtml(formatRepairMoney(item.line_total))}`).join("<br>")}
+                      <strong>Estimated Total: ${escapeHistoryHtml(formatRepairMoney(repair.estimated_total ?? repair.subtotal))}</strong>
+                    </span>`;
+                  })()}
                 </td>
                 <td><span class="repair-status" data-status="${escapeHistoryHtml(status.toLocaleLowerCase())}">${escapeHistoryHtml(status)}</span></td>
                 <td>${escapeHistoryHtml(formatRepairDate(repair.repair_date))}</td>
@@ -2049,7 +2075,7 @@
           const [repairs, vessels] = await Promise.all([
             fetchAllRows((start, end) => supabaseClient
               .from("repairs")
-              .select("vessel_id, repair_title, repair_description, status, repair_date")
+              .select("vessel_id, repair_title, repair_description, status, repair_date, line_items, subtotal, estimated_total")
               .order("repair_date", { ascending: false })
               .order("id", { ascending: true })
               .range(start, end)),

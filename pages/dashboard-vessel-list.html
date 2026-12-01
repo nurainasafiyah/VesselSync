@@ -681,6 +681,7 @@
 
       .table-toolbar {
         display: flex;
+        flex-wrap: wrap;
         min-height: 73px;
         align-items: center;
         justify-content: space-between;
@@ -962,6 +963,30 @@
         width: 13px;
         height: 13px;
         color: #528369;
+      }
+
+      .owner-filter {
+        min-height: 36px;
+        padding: 0 10px;
+        border: 1px solid #dfe3e8;
+        border-radius: 7px;
+        background: #fff;
+        color: #56616d;
+        font-size: 10px;
+      }
+
+      @media (max-width: 1120px) {
+        .table-toolbar {
+          justify-content: flex-start;
+        }
+
+        .table-toolbar-copy {
+          flex: 1 1 100%;
+        }
+
+        .search-wrap {
+          flex: 1 1 250px;
+        }
       }
 
       .toast {
@@ -1510,6 +1535,25 @@
                     </svg>
                   </button>
                 </div>
+                <select class="owner-filter" id="owner-filter" aria-label="Filter vessels by owner">
+                  <option value="all">All Owners</option>
+                  <option value="obm">OBM Technic</option>
+                  <option value="external">External Owners</option>
+                </select>
+                <select class="owner-filter" id="vessel-type-filter" aria-label="Filter vessels by type">
+                  <option value="all">All Vessel Types</option>
+                </select>
+                <select class="owner-filter" id="status-filter" aria-label="Filter vessels by status">
+                  <option value="all">All Statuses</option>
+                </select>
+                <select class="owner-filter" id="vessel-sort" aria-label="Sort vessels">
+                  <option value="name">Name (A–Z)</option>
+                  <option value="name-desc">Name (Z–A)</option>
+                  <option value="updated-desc">Updated (Newest)</option>
+                  <option value="updated-asc">Updated (Oldest)</option>
+                  <option value="owner-asc">Owner (A–Z)</option>
+                  <option value="owner-desc">Owner (Z–A)</option>
+                </select>
               </div>
 
               <div class="table-scroll">
@@ -1519,6 +1563,7 @@
                       <th scope="col">Vessel Name</th>
                       <th scope="col">Registration No.</th>
                       <th scope="col">Type</th>
+                      <th scope="col">Owner</th>
                       <th scope="col">Status</th>
                       <th scope="col">Last Updated</th>
                       <th scope="col"><span class="visually-hidden">Actions</span></th>
@@ -1558,6 +1603,10 @@
       let vessels = [];
       const vesselTableBody = document.querySelector("#vessel-table-body");
       const registrationSearch = document.querySelector("#registration-search");
+      const ownerFilter = document.querySelector("#owner-filter");
+      const vesselTypeFilter = document.querySelector("#vessel-type-filter");
+      const statusFilter = document.querySelector("#status-filter");
+      const vesselSort = document.querySelector("#vessel-sort");
       const clearSearch = document.querySelector("#clear-search");
       const resultsSummary = document.querySelector("#results-summary");
       const vesselCount = document.querySelector("#vessel-count");
@@ -1584,10 +1633,45 @@
 
       function renderVessels() {
         const query = registrationSearch.value.trim().toLocaleLowerCase();
-        const filteredVessels = vessels.filter((vessel) =>
-          vessel.name.toLocaleLowerCase().includes(query) ||
-          vessel.registration.toLocaleLowerCase().includes(query),
-        );
+        const selectedOwner = ownerFilter.value;
+        const selectedType = vesselTypeFilter.value;
+        const selectedStatus = statusFilter.value;
+        const filteredVessels = vessels.filter((vessel) => {
+          const matchesQuery =
+            vessel.name.toLocaleLowerCase().includes(query) ||
+            vessel.registration.toLocaleLowerCase().includes(query);
+          const isObmOwner = vessel.owner.toLocaleLowerCase() === "obm technic";
+          const matchesOwner = selectedOwner === "all" ||
+            (selectedOwner === "obm" && isObmOwner) ||
+            (selectedOwner === "external" && !isObmOwner) ||
+            selectedOwner === `owner:${vessel.owner}`;
+          const matchesType = selectedType === "all" ||
+            vessel.type.toLocaleLowerCase() === selectedType.toLocaleLowerCase();
+          const matchesStatus = selectedStatus === "all" ||
+            vessel.status.toLocaleLowerCase() === selectedStatus;
+          return matchesQuery && matchesOwner && matchesType && matchesStatus;
+        });
+        if (vesselSort.value === "owner-asc" || vesselSort.value === "owner-desc") {
+          const direction = vesselSort.value === "owner-asc" ? 1 : -1;
+          filteredVessels.sort((a, b) =>
+            a.owner.localeCompare(b.owner, undefined, { sensitivity: "base" }) * direction ||
+            a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+          );
+        } else if (vesselSort.value === "name-desc") {
+          filteredVessels.sort((a, b) =>
+            b.name.localeCompare(a.name, undefined, { sensitivity: "base" }),
+          );
+        } else if (vesselSort.value === "updated-desc" || vesselSort.value === "updated-asc") {
+          const direction = vesselSort.value === "updated-desc" ? -1 : 1;
+          filteredVessels.sort((a, b) =>
+            ((Date.parse(a.updatedAt) || 0) - (Date.parse(b.updatedAt) || 0)) * direction ||
+            a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+          );
+        } else {
+          filteredVessels.sort((a, b) =>
+            a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+          );
+        }
 
         clearSearch.hidden = query.length === 0;
         vesselCount.textContent = String(filteredVessels.length);
@@ -1595,7 +1679,7 @@
         if (filteredVessels.length === 0) {
           vesselTableBody.innerHTML = `
             <tr class="empty-row">
-              <td colspan="6">
+              <td colspan="7">
                 <div class="empty-state">
                   <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                     <circle cx="8.8" cy="8.8" r="5.7" stroke="currentColor" stroke-width="1.4" />
@@ -1612,9 +1696,11 @@
               ? "status-operational"
               : "status-maintenance";
             const profileUrl = new URL("vessel-profile.html", window.location.href);
-            Object.entries(vessel).forEach(([key, value]) => {
-              profileUrl.searchParams.set(key, value);
-            });
+            [
+              "id", "name", "registration", "type", "owner", "ownerContact",
+              "equipment", "engineDetails", "serialNumber", "pumps", "status",
+              "grossTonnage",
+            ].forEach((key) => profileUrl.searchParams.set(key, vessel[key] || ""));
             return `
               <tr>
                 <td>
@@ -1625,11 +1711,12 @@
                         <path d="M6.7 5.2V3.5h6.6v1.7M4.2 9.3h11.6M3.4 16.2c1.2-.8 2.3-.8 3.4 0s2.3.8 3.4 0 2.3-.8 3.4 0 2.3.8 3.4 0" stroke="currentColor" stroke-linecap="round" stroke-width="1.25" />
                       </svg>
                     </span>
-                    <span class="vessel-name">${escapeHtml(vessel.name)}<span class="vessel-subtitle">OBM Technic fleet</span></span>
+                    <span class="vessel-name">${escapeHtml(vessel.name)}<span class="vessel-subtitle">${escapeHtml(vessel.owner)}</span></span>
                   </div>
                 </td>
                 <td class="registration-number">${escapeHtml(vessel.registration)}</td>
                 <td>${escapeHtml(vessel.type)}</td>
+                <td>${escapeHtml(vessel.owner)}</td>
                 <td><span class="status-pill ${statusClass}">${escapeHtml(vessel.status)}</span></td>
                 <td>${escapeHtml(vessel.updated)}</td>
                 <td><a class="view-button" href="${escapeHtml(profileUrl.href)}">View</a></td>
@@ -1647,7 +1734,7 @@
         function renderLoadingState() {
           vesselTableBody.innerHTML = `
             <tr class="empty-row">
-              <td colspan="6">
+              <td colspan="7">
                 <div class="empty-state">
                   <strong>Loading vessels...</strong>
                   <span>Retrieving registered vessels from the directory.</span>
@@ -1660,7 +1747,7 @@
         function renderErrorState() {
           vesselTableBody.innerHTML = `
             <tr class="empty-row">
-              <td colspan="6">
+              <td colspan="7">
                 <div class="empty-state">
                   <strong>Vessels could not be loaded</strong>
                   <span>Please refresh the page and try again.</span>
@@ -1675,7 +1762,7 @@
 
           const { data, count, error } = await supabaseClient
             .from("vessels")
-            .select("id, vessel_name, registration_number, vessel_type, created_at", {
+            .select("id, vessel_name, registration_number, vessel_type, owner_name, owner_contact, gross_tonnage, equipment, engine_details, serial_number, pumps, created_at", {
               count: "exact",
             })
             .order("vessel_name");
@@ -1694,7 +1781,15 @@
             name: vessel.vessel_name || "",
             registration: vessel.registration_number || "",
             type: vessel.vessel_type || "—",
+            owner: vessel.owner_name || "OBM Technic",
+            ownerContact: vessel.owner_contact || "",
+            grossTonnage: vessel.gross_tonnage == null ? "" : String(vessel.gross_tonnage),
+            equipment: JSON.stringify(VesselSyncData.parseJsonArray(vessel.equipment)),
+            engineDetails: vessel.engine_details || "",
+            serialNumber: vessel.serial_number || "",
+            pumps: vessel.pumps || "",
             status: "Operational",
+            updatedAt: vessel.created_at || "",
             updated: vessel.created_at
               ? new Intl.DateTimeFormat("en", {
                   day: "numeric",
@@ -1703,6 +1798,23 @@
                 }).format(new Date(vessel.created_at))
               : "—",
           }));
+          const distinctOwners = [...new Set(vessels.map((vessel) => vessel.owner))]
+            .filter((owner) => owner && owner.toLocaleLowerCase() !== "obm technic")
+            .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+          distinctOwners.forEach((owner) => {
+            const option = new Option(owner, `owner:${owner}`);
+            ownerFilter.append(option);
+          });
+          const distinctTypes = [...new Set(vessels.map((vessel) => vessel.type).filter(Boolean))]
+            .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+          distinctTypes.forEach((type) => {
+            const option = new Option(type, type);
+            vesselTypeFilter.append(option);
+          });
+          const distinctStatuses = [...new Set(vessels.map((vessel) => vessel.status).filter(Boolean))];
+          distinctStatuses.forEach((status) => {
+            statusFilter.append(new Option(status, status.toLocaleLowerCase()));
+          });
           totalRegisteredVessels = count ?? vessels.length;
           totalVessels.textContent = String(totalRegisteredVessels);
           renderVessels();
@@ -1753,6 +1865,10 @@
       }
 
       registrationSearch.addEventListener("input", renderVessels);
+      ownerFilter.addEventListener("change", renderVessels);
+      vesselTypeFilter.addEventListener("change", renderVessels);
+      statusFilter.addEventListener("change", renderVessels);
+      vesselSort.addEventListener("change", renderVessels);
       clearSearch.addEventListener("click", () => {
         registrationSearch.value = "";
         renderVessels();

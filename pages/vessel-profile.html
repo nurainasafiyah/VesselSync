@@ -470,6 +470,20 @@
         white-space: normal;
       }
 
+      .repair-breakdown {
+        margin-top: 8px;
+        color: #89929d;
+        font-size: 9px;
+        line-height: 1.6;
+        white-space: normal;
+      }
+
+      .repair-breakdown strong {
+        display: block;
+        margin-top: 3px;
+        color: #46515c;
+      }
+
       .recurring-badge {
         display: inline-flex;
         min-height: 20px;
@@ -723,9 +737,164 @@
       }
 
       .equipment-table-wrap {
-        overflow: hidden;
+        overflow-x: auto;
         border: 1px solid #e9ebef;
         border-radius: 8px;
+      }
+
+      .edit-dialog {
+        width: min(760px, calc(100vw - 32px));
+        max-height: min(90vh, 760px);
+        padding: 0;
+        overflow: auto;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fff;
+        color: #35404b;
+        box-shadow: 0 20px 60px rgb(31 40 49 / 20%);
+      }
+
+      .edit-dialog::backdrop {
+        background: rgb(25 31 38 / 42%);
+      }
+
+      .edit-dialog form {
+        display: grid;
+        gap: 18px;
+        padding: 22px;
+      }
+
+      .edit-dialog .field-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .edit-dialog .field {
+        display: grid;
+        align-content: start;
+        gap: 7px;
+      }
+
+      .edit-dialog .field label {
+        color: #46505c;
+        font-size: 10px;
+        font-weight: 620;
+      }
+
+      .edit-dialog .field input,
+      .edit-dialog .field textarea {
+        width: 100%;
+        min-height: 38px;
+        padding: 0 10px;
+        border: 1px solid #dfe3e8;
+        border-radius: 6px;
+        background: #fff;
+        color: #37414c;
+        font: inherit;
+        font-size: 10px;
+      }
+
+      .edit-dialog-header,
+      .edit-equipment-heading,
+      .edit-dialog-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .edit-dialog-header h2 {
+        margin: 0;
+        font-size: 15px;
+      }
+
+      .edit-dialog-header p {
+        margin: 5px 0 0;
+        color: #89929d;
+        font-size: 10px;
+      }
+
+      .edit-dialog-close {
+        min-width: 34px;
+        min-height: 34px;
+        border: 1px solid #e4e6e9;
+        border-radius: 7px;
+        background: #fff;
+        color: #59646f;
+        cursor: pointer;
+      }
+
+      .edit-equipment-section {
+        display: grid;
+        gap: 11px;
+      }
+
+      .edit-equipment-heading h3 {
+        margin: 0;
+        font-size: 12px;
+      }
+
+      .edit-equipment-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .edit-equipment-item {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+        align-items: end;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid #eceef1;
+        border-radius: 8px;
+        background: #fcfcfd;
+      }
+
+      .edit-equipment-item input,
+      .edit-equipment-item textarea {
+        width: 100%;
+        min-height: 38px;
+        padding: 0 9px;
+        border: 1px solid #dfe3e8;
+        border-radius: 6px;
+        background: #fff;
+        color: #37414c;
+        font: inherit;
+        font-size: 10px;
+      }
+
+      .edit-equipment-item textarea {
+        padding-top: 9px;
+        resize: vertical;
+      }
+
+      .edit-equipment-add,
+      .edit-equipment-remove {
+        min-height: 34px;
+        padding: 0 10px;
+        border: 1px solid #dfe3e8;
+        border-radius: 6px;
+        background: #fff;
+        color: #65707c;
+        cursor: pointer;
+        font-size: 10px;
+      }
+
+      .edit-equipment-add {
+        justify-self: start;
+        border-color: #e4d7d8;
+        color: var(--maroon);
+      }
+
+      .edit-form-error {
+        margin: 0;
+        color: #a52e32;
+        font-size: 10px;
+      }
+
+      .edit-form-error[hidden] {
+        display: none;
       }
 
       .empty-state {
@@ -832,6 +1001,16 @@
 
         .profile-actions {
           padding-top: 12px;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .edit-dialog .field-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .edit-equipment-item {
+          grid-template-columns: 1fr;
         }
       }
 
@@ -973,7 +1152,7 @@
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <path d="m12.2 4.1 3.7 3.7M3.4 16.6l3.5-.8L16 6.7a1.6 1.6 0 0 0-2.3-2.3l-9.1 9.1-.8 3.1Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" />
                 </svg>
-                Edit Vessel
+                Edit Owner &amp; Equipment
               </button>
               <a class="button button-primary" id="create-repair" href="repair-job.html">
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -1058,12 +1237,20 @@
                   <strong class="detail-value" id="vessel-type">Tug Boat</strong>
                 </div>
                 <div class="detail-item">
+                  <span class="detail-label">Vessel Owner</span>
+                  <strong class="detail-value" id="owner-name">OBM Technic</strong>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Owner Contact / Company</span>
+                  <strong class="detail-value" id="owner-contact">—</strong>
+                </div>
+                <div class="detail-item">
                   <span class="detail-label">Length</span>
                   <strong class="detail-value" id="vessel-length">42.5 m</strong>
                 </div>
                 <div class="detail-item">
-                  <span class="detail-label">Gross Tonnage</span>
-                  <strong class="detail-value" id="gross-tonnage">485 GT</strong>
+                  <span class="detail-label">Displacement</span>
+                  <strong class="detail-value" id="displacement">485</strong>
                 </div>
                 <div class="detail-item">
                   <span class="detail-label">Operational Status</span>
@@ -1128,6 +1315,40 @@
       <span id="toast-message"></span>
     </div>
 
+    <dialog class="edit-dialog" id="edit-owner-equipment-dialog" aria-labelledby="edit-dialog-title">
+      <form id="edit-owner-equipment-form">
+        <header class="edit-dialog-header">
+          <div>
+            <h2 id="edit-dialog-title">Edit Owner &amp; Equipment</h2>
+            <p>Update vessel ownership and equipment specifications.</p>
+          </div>
+          <button class="edit-dialog-close" id="close-edit-dialog" type="button" aria-label="Close dialog">×</button>
+        </header>
+        <div class="field-grid">
+          <div class="field">
+            <label for="edit-owner-name">Vessel Owner Name</label>
+            <input id="edit-owner-name" type="text" />
+          </div>
+          <div class="field">
+            <label for="edit-owner-contact">Owner Contact / Company</label>
+            <input id="edit-owner-contact" type="text" />
+          </div>
+        </div>
+        <section class="edit-equipment-section" aria-labelledby="edit-equipment-title">
+          <div class="edit-equipment-heading">
+            <h3 id="edit-equipment-title">Equipment</h3>
+          </div>
+          <div class="edit-equipment-list" id="edit-equipment-list"></div>
+          <button class="edit-equipment-add" id="add-edit-equipment" type="button">+ Add Equipment</button>
+        </section>
+        <p class="edit-form-error" id="edit-form-error" role="alert" hidden></p>
+        <footer class="edit-dialog-actions">
+          <button class="button button-secondary" id="cancel-edit-dialog" type="button">Cancel</button>
+          <button class="button button-primary" id="save-owner-equipment" type="submit">Save Changes</button>
+        </footer>
+      </form>
+    </dialog>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script>
@@ -1140,6 +1361,16 @@
         length: "42.5",
         grossTonnage: "485",
         status: "Operational",
+        owner: "OBM Technic",
+        ownerContact: "",
+        equipment: JSON.stringify([
+          {
+            name: "Main Engine",
+            model_serial: "Caterpillar C18 · CAT-C18-OBM-24001",
+            specifications: "V-type, 6-cylinder",
+            notes: "Marine diesel engine",
+          },
+        ]),
         engineDetails: "Caterpillar C18 marine diesel engine",
         serialNumber: "CAT-C18-OBM-24001",
         pumps: "2 × bilge pumps · 1 × fire pump",
@@ -1192,11 +1423,13 @@
       document.querySelector("#breadcrumb-vessel").textContent = vessel.name;
       document.querySelector("#registration-number").textContent = vessel.registration;
       document.querySelector("#vessel-type").textContent = vessel.type;
+      document.querySelector("#owner-name").textContent = vessel.owner || "OBM Technic";
+      document.querySelector("#owner-contact").textContent = vessel.ownerContact || "—";
       document.querySelector("#vessel-length").textContent = vessel.length
         ? `${vessel.length} m`
         : "—";
-      document.querySelector("#gross-tonnage").textContent = vessel.grossTonnage
-        ? `${vessel.grossTonnage} GT`
+      document.querySelector("#displacement").textContent = vessel.grossTonnage
+        ? vessel.grossTonnage
         : "—";
 
       const statusClass = vessel.status === "Operational"
@@ -1209,38 +1442,53 @@
         status.classList.add(statusClass);
       });
 
-      const equipmentRows = [
-        ["Engine Details", vessel.engineDetails],
-        ["Serial Number", vessel.serialNumber],
-        ["Pumps", vessel.pumps],
-      ].filter(([, value]) => value);
+      let equipmentRows = VesselSyncData.parseJsonArray(vessel.equipment)
+        .filter((item) => item && typeof item === "object")
+        .map((item) => ({
+          name: String(item.name || item.equipment_name || ""),
+          model: String(item.model_serial || item.model || item.serial_number || ""),
+          specifications: String(item.specifications || item.specification || item.specs || ""),
+          notes: String(item.notes || ""),
+        }))
+        .filter((item) => item.name || item.model || item.specifications || item.notes);
 
-      if (equipmentRows.length > 0) {
-        document.querySelector("#equipment-content").innerHTML = `
-          <div class="equipment-table-wrap">
-            <table class="equipment-table">
-              <thead>
-                <tr><th scope="col">Equipment</th><th scope="col">Details</th></tr>
-              </thead>
-              <tbody>
-                ${equipmentRows.map(([label, value]) => `
-                  <tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>`;
-      } else {
-        document.querySelector("#equipment-content").innerHTML = `
-          <div class="empty-state">
-            <span class="empty-icon" aria-hidden="true">
-              <svg viewBox="0 0 20 20" fill="none">
-                <path d="M11.5 3.2a4.2 4.2 0 0 0-5.3 5.3l-3.1 3.1a1.8 1.8 0 0 0 2.5 2.5l3.1-3.1a4.2 4.2 0 0 0 5.3-5.3L11.6 8l-2.2-2.2 2.1-2.6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" />
-              </svg>
-            </span>
-            <strong>No equipment details available.</strong>
-            <p>Equipment information can be added to this vessel record.</p>
-          </div>`;
+      if (equipmentRows.length === 0) {
+        equipmentRows = [
+          { name: "Engine Details", model: vessel.engineDetails, specifications: "", notes: "" },
+          { name: "Serial Number", model: vessel.serialNumber, specifications: "", notes: "" },
+          { name: "Pumps", model: vessel.pumps, specifications: "", notes: "" },
+        ].filter((item) => item.model);
       }
+
+      function renderEquipment() {
+        if (equipmentRows.length > 0) {
+          document.querySelector("#equipment-content").innerHTML = `
+            <div class="equipment-table-wrap">
+              <table class="equipment-table">
+                <thead>
+                  <tr><th scope="col">Equipment Name / Type</th><th scope="col">Model / Serial No.</th><th scope="col">Specifications</th><th scope="col">Notes</th></tr>
+                </thead>
+                <tbody>
+                  ${equipmentRows.map((item) => `
+                    <tr><td>${escapeHtml(item.name || "—")}</td><td>${escapeHtml(item.model || "—")}</td><td>${escapeHtml(item.specifications || "—")}</td><td>${escapeHtml(item.notes || "—")}</td></tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>`;
+        } else {
+          document.querySelector("#equipment-content").innerHTML = `
+            <div class="empty-state">
+              <span class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M11.5 3.2a4.2 4.2 0 0 0-5.3 5.3l-3.1 3.1a1.8 1.8 0 0 0 2.5 2.5l3.1-3.1a4.2 4.2 0 0 0 5.3-5.3L11.6 8l-2.2-2.2 2.1-2.6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" />
+                </svg>
+              </span>
+              <strong>No equipment details available.</strong>
+              <p>Equipment information can be added to this vessel record.</p>
+            </div>`;
+        }
+      }
+      renderEquipment();
 
       function formatRepairDate(value) {
         if (!value) return "—";
@@ -1258,6 +1506,16 @@
         return String(value || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
       }
 
+      function formatMoney(value) {
+        const amount = Number(value);
+        return Number.isFinite(amount)
+          ? new Intl.NumberFormat("en-MY", {
+              style: "currency",
+              currency: "MYR",
+            }).format(amount)
+          : "—";
+      }
+
       async function loadVesselRepairs() {
         const repairsContent = document.querySelector("#repairs-content");
         if (!vessel.id) {
@@ -1273,7 +1531,7 @@
         for (let offset = 0; ; offset += 1000) {
           const { data, error } = await supabaseClient
             .from("repairs")
-            .select("repair_title, repair_description, repair_date, status")
+            .select("repair_title, repair_description, repair_date, status, line_items, subtotal, estimated_total")
             .eq("vessel_id", vessel.id)
             .order("repair_date", { ascending: false })
             .order("id", { ascending: true })
@@ -1329,8 +1587,18 @@
                         <strong>${escapeHtml(repair.repair_title || "—")}</strong>
                         ${isRecurring ? '<span class="recurring-badge">Recurring Issue</span>' : ""}
                         ${repair.repair_description
-                          ? `<div>${escapeHtml(repair.repair_description)}</div>`
+                          ? `<div class="repair-breakdown"><strong>Repair Scope / Work Done:</strong>${escapeHtml(repair.repair_description)}</div>`
                           : ""}
+                        ${(() => {
+                          const items = VesselSyncData.parseJsonArray(repair.line_items)
+                            .filter((item) => item && typeof item === "object");
+                          if (items.length === 0 && repair.estimated_total == null) return "";
+                          return `<div class="repair-breakdown">
+                            <strong>Commercial &amp; Itemized Quotation Breakdown</strong>
+                            ${items.map((item) => `<div>${escapeHtml(item.description || item.item_description || "Item")}${item.model_spec ? ` · ${escapeHtml(item.model_spec)}` : ""} · Qty ${escapeHtml(String(item.quantity ?? 0))} × ${escapeHtml(formatMoney(item.unit_cost))} = ${escapeHtml(formatMoney(item.line_total))}</div>`).join("")}
+                            <strong>Estimated Total: ${escapeHtml(formatMoney(repair.estimated_total ?? repair.subtotal))}</strong>
+                          </div>`;
+                        })()}
                       </td>
                       <td><span class="repair-status" data-status="${escapeHtml(status.toLocaleLowerCase())}">${escapeHtml(status)}</span></td>
                       <td>${escapeHtml(formatRepairDate(repair.repair_date))}</td>
@@ -1384,8 +1652,155 @@
         });
       });
 
+      const editDialog = document.querySelector("#edit-owner-equipment-dialog");
+      const editForm = document.querySelector("#edit-owner-equipment-form");
+      const editEquipmentList = document.querySelector("#edit-equipment-list");
+      const editFormError = document.querySelector("#edit-form-error");
+      const saveOwnerEquipment = document.querySelector("#save-owner-equipment");
+      let editEquipmentItemCount = 0;
+
+      function addEditEquipmentRow(values = {}) {
+        editEquipmentItemCount += 1;
+        const row = document.createElement("div");
+        row.className = "edit-equipment-item";
+        row.innerHTML = `
+          <div class="field">
+            <label for="edit-equipment-name-${editEquipmentItemCount}">Equipment Name / Type</label>
+            <input id="edit-equipment-name-${editEquipmentItemCount}" data-edit-equipment-name type="text" />
+          </div>
+          <div class="field">
+            <label for="edit-equipment-model-${editEquipmentItemCount}">Model / Serial No.</label>
+            <input id="edit-equipment-model-${editEquipmentItemCount}" data-edit-equipment-model type="text" />
+          </div>
+          <div class="field">
+            <label for="edit-equipment-specifications-${editEquipmentItemCount}">Specifications</label>
+            <input id="edit-equipment-specifications-${editEquipmentItemCount}" data-edit-equipment-specifications type="text" />
+          </div>
+          <div class="field">
+            <label for="edit-equipment-notes-${editEquipmentItemCount}">Notes</label>
+            <textarea id="edit-equipment-notes-${editEquipmentItemCount}" data-edit-equipment-notes rows="1"></textarea>
+          </div>
+          <button class="edit-equipment-remove" type="button" aria-label="Remove equipment item">Remove</button>`;
+        row.querySelector("[data-edit-equipment-name]").value = values.name || "";
+        row.querySelector("[data-edit-equipment-model]").value = values.model || "";
+        row.querySelector("[data-edit-equipment-specifications]").value =
+          values.specifications || "";
+        row.querySelector("[data-edit-equipment-notes]").value = values.notes || "";
+        row.querySelector(".edit-equipment-remove").addEventListener("click", () => row.remove());
+        editEquipmentList.append(row);
+      }
+
       document.querySelector("#edit-vessel").addEventListener("click", () => {
-        showToast("Vessel editing is not connected in this interface prototype.");
+        if (!vessel.id) {
+          showToast("Open a registered vessel to edit its owner and equipment.");
+          return;
+        }
+        document.querySelector("#edit-owner-name").value = vessel.owner || "OBM Technic";
+        document.querySelector("#edit-owner-contact").value = vessel.ownerContact || "";
+        editEquipmentList.replaceChildren();
+        editEquipmentItemCount = 0;
+        (equipmentRows.length ? equipmentRows : [{}]).forEach(addEditEquipmentRow);
+        editFormError.hidden = true;
+        editDialog.showModal();
+      });
+
+      document.querySelector("#add-edit-equipment").addEventListener("click", () => {
+        addEditEquipmentRow();
+      });
+      ["#close-edit-dialog", "#cancel-edit-dialog"].forEach((selector) => {
+        document.querySelector(selector).addEventListener("click", () => editDialog.close());
+      });
+
+      editForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        editFormError.hidden = true;
+        saveOwnerEquipment.disabled = true;
+        saveOwnerEquipment.setAttribute("aria-busy", "true");
+
+        try {
+          const { data: authData, error: authError } =
+            await supabaseClient.auth.getUser();
+          if (authError || !authData.user) {
+            editFormError.textContent = "You must be signed in to edit this vessel.";
+            editFormError.hidden = false;
+            return;
+          }
+
+          const { data: profile, error: profileError } = await supabaseClient
+            .from("profiles")
+            .select("role")
+            .eq("user_id", authData.user.id)
+            .maybeSingle();
+          if (profileError) {
+            console.error("Unable to retrieve the user's profile role.", profileError);
+            editFormError.textContent = "Your account profile could not be verified.";
+            editFormError.hidden = false;
+            return;
+          }
+          if (!profile || (profile.role !== "admin" && profile.role !== "staff")) {
+            editFormError.textContent = "Only Admin and Staff users can edit vessels.";
+            editFormError.hidden = false;
+            return;
+          }
+
+          const equipment = [...editEquipmentList.querySelectorAll(".edit-equipment-item")]
+            .map((row) => ({
+              name: row.querySelector("[data-edit-equipment-name]").value.trim(),
+              model_serial: row.querySelector("[data-edit-equipment-model]").value.trim(),
+              specifications: row.querySelector("[data-edit-equipment-specifications]").value.trim(),
+              notes: row.querySelector("[data-edit-equipment-notes]").value.trim(),
+            }))
+            .filter((item) =>
+              item.name || item.model_serial || item.specifications || item.notes,
+            );
+          const ownerName = document.querySelector("#edit-owner-name").value.trim() ||
+            "OBM Technic";
+          const ownerContact = document.querySelector("#edit-owner-contact").value.trim();
+          const { data, error } = await supabaseClient
+            .from("vessels")
+            .update({
+              owner_name: ownerName,
+              owner_contact: ownerContact || null,
+              equipment,
+            })
+            .eq("id", vessel.id)
+            .select("id")
+            .maybeSingle();
+
+          if (error || !data) {
+            console.error("Unable to update vessel owner and equipment.", error);
+            editFormError.textContent =
+              "Owner and equipment could not be saved. Please try again.";
+            editFormError.hidden = false;
+            return;
+          }
+
+          vessel.owner = ownerName;
+          vessel.ownerContact = ownerContact;
+          vessel.equipment = JSON.stringify(equipment);
+          equipmentRows = equipment.map((item) => ({
+            name: item.name,
+            model: item.model_serial,
+            specifications: item.specifications,
+            notes: item.notes,
+          }));
+          document.querySelector("#owner-name").textContent = ownerName;
+          document.querySelector("#owner-contact").textContent = ownerContact || "—";
+          renderEquipment();
+          repairJobUrl.searchParams.set("owner", ownerName);
+          repairJobUrl.searchParams.set("ownerContact", ownerContact);
+          repairJobUrl.searchParams.set("equipment", vessel.equipment);
+          document.querySelector("#create-repair").href = repairJobUrl.href;
+          editDialog.close();
+          showToast("Vessel owner and equipment updated.");
+        } catch (error) {
+          console.error("Unexpected vessel update error.", error);
+          editFormError.textContent = "Owner and equipment could not be saved. Please try again.";
+          editFormError.hidden = false;
+        } finally {
+          saveOwnerEquipment.disabled = false;
+          saveOwnerEquipment.removeAttribute("aria-busy");
+        }
       });
 
       document.querySelectorAll("[data-coming-soon]").forEach((button) => {

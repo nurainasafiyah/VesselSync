@@ -488,6 +488,58 @@
         row-gap: 17px;
       }
 
+      .equipment-list {
+        display: grid;
+        gap: 12px;
+      }
+
+      .equipment-item {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+        align-items: end;
+        gap: 12px;
+        padding: 14px;
+        border: 1px solid #eceef1;
+        border-radius: 8px;
+        background: #fcfcfd;
+      }
+
+      .equipment-item .field input,
+      .equipment-item .field textarea {
+        width: 100%;
+        min-height: 41px;
+        padding: 0 11px;
+        border: 1px solid #dfe3e8;
+        border-radius: 7px;
+        background: #fff;
+        color: #37414c;
+        font-size: 11px;
+      }
+
+      .equipment-item .field textarea {
+        padding: 10px 11px;
+        resize: vertical;
+      }
+
+      .equipment-remove,
+      .equipment-add {
+        min-height: 35px;
+        padding: 0 11px;
+        border: 1px solid #dfe3e8;
+        border-radius: 7px;
+        background: #fff;
+        color: #65707c;
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      .equipment-add {
+        margin-top: 12px;
+        border-color: #e4d7d8;
+        color: var(--maroon);
+      }
+
       .field {
         display: grid;
         align-content: start;
@@ -722,6 +774,12 @@
           width: 224px;
         }
 
+        @media (max-width: 760px) {
+          .equipment-item {
+            grid-template-columns: 1fr;
+          }
+        }
+
         .main-area {
           margin-left: 224px;
         }
@@ -948,20 +1006,40 @@
                     <span class="field-error" id="length-error"></span>
                   </div>
 
-                  <div class="field" data-field="gross-tonnage">
-                    <label for="gross-tonnage">Gross Tonnage <span class="optional-label">(Optional)</span></label>
+                  <div class="field" data-field="displacement">
+                    <label for="displacement">Displacement <span class="optional-label">(Optional)</span></label>
                     <div class="number-wrap">
                       <input
-                        id="gross-tonnage"
-                        name="grossTonnage"
+                        id="displacement"
+                        name="displacement"
                         type="number"
                         min="0"
                         step="1"
                         placeholder="e.g. 485"
-                        aria-describedby="gross-tonnage-hint"
+                        aria-describedby="displacement-hint"
                       />
                     </div>
-                    <span class="field-hint" id="gross-tonnage-hint">Enter the vessel's registered gross tonnage, if available.</span>
+                    <span class="field-hint" id="displacement-hint">Enter the vessel's registered displacement, if available.</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="form-section" aria-labelledby="owner-title">
+                <div class="form-section-heading">
+                  <h3 id="owner-title">Vessel owner</h3>
+                  <span class="optional-label">Optional</span>
+                </div>
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="owner-name">Vessel Owner Name</label>
+                    <input id="owner-name" name="ownerName" type="text" list="owner-suggestions" value="OBM Technic" placeholder="e.g. OBM Technic or client name" />
+                    <datalist id="owner-suggestions">
+                      <option value="OBM Technic"></option>
+                    </datalist>
+                  </div>
+                  <div class="field">
+                    <label for="owner-contact">Owner Contact / Company</label>
+                    <input id="owner-contact" name="ownerContact" type="text" placeholder="Contact person, phone, or company" />
                   </div>
                 </div>
               </section>
@@ -972,28 +1050,15 @@
                     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                       <path d="M11.5 3.2a4.2 4.2 0 0 0-5.3 5.3l-3.1 3.1a1.8 1.8 0 0 0 2.5 2.5l3.1-3.1a4.2 4.2 0 0 0 5.3-5.3L11.6 8l-2.2-2.2 2.1-2.6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" />
                     </svg>
-                    Engine Details &amp; Equipment
+                    Equipment list
                   </h3>
                   <span class="optional-label">Optional</span>
                 </div>
 
-                <div class="field-grid">
-                  <div class="field">
-                    <label for="engine-details">Engine Details</label>
-                    <input id="engine-details" name="engineDetails" type="text" placeholder="e.g. Caterpillar C18, 600 HP" />
-                  </div>
-                  <div class="field">
-                    <label for="serial-number">Serial Number</label>
-                    <input id="serial-number" name="serialNumber" type="text" placeholder="Enter engine serial number" />
-                  </div>
-                  <div class="field">
-                    <label for="pumps">Pumps</label>
-                    <input id="pumps" name="pumps" type="text" placeholder="e.g. 2 × bilge pumps, 1 × fire pump" />
-                  </div>
-                </div>
-
+                <div class="equipment-list" id="equipment-list"></div>
+                <button class="equipment-add" id="add-equipment" type="button">+ Add Equipment</button>
                 <p class="form-note">
-                  Equipment details can be added or updated later from the vessel record.
+                  Add each engine, generator, gearbox, pump, or other equipment item separately.
                 </p>
               </section>
 
@@ -1039,10 +1104,41 @@
       const registrationNumberInput = document.querySelector("#registration-number");
       const vesselTypeInput = document.querySelector("#vessel-type");
       const lengthInput = document.querySelector("#length");
-      const grossTonnageInput = document.querySelector("#gross-tonnage");
-      const engineDetailsInput = document.querySelector("#engine-details");
-      const serialNumberInput = document.querySelector("#serial-number");
-      const pumpsInput = document.querySelector("#pumps");
+      const displacementInput = document.querySelector("#displacement");
+      const ownerNameInput = document.querySelector("#owner-name");
+      const ownerContactInput = document.querySelector("#owner-contact");
+      const equipmentList = document.querySelector("#equipment-list");
+      let equipmentItemCount = 0;
+
+      function addEquipmentItem() {
+        equipmentItemCount += 1;
+        const itemNumber = equipmentItemCount;
+        const item = document.createElement("div");
+        item.className = "equipment-item";
+        item.innerHTML = `
+          <div class="field">
+            <label for="equipment-name-${itemNumber}">Equipment Name / Type</label>
+            <input id="equipment-name-${itemNumber}" data-equipment-name type="text" placeholder="e.g. Main Engine" />
+          </div>
+          <div class="field">
+            <label for="equipment-model-${itemNumber}">Model / Serial No.</label>
+            <input id="equipment-model-${itemNumber}" data-equipment-model type="text" placeholder="Model or serial number" />
+          </div>
+          <div class="field">
+            <label for="equipment-specifications-${itemNumber}">Specifications</label>
+            <input id="equipment-specifications-${itemNumber}" data-equipment-specifications type="text" placeholder="e.g. 500 kW, 1,800 RPM" />
+          </div>
+          <div class="field">
+            <label for="equipment-notes-${itemNumber}">Notes</label>
+            <textarea id="equipment-notes-${itemNumber}" data-equipment-notes rows="1" placeholder="Optional notes"></textarea>
+          </div>
+          <button class="equipment-remove" type="button" aria-label="Remove equipment item">Remove</button>`;
+        item.querySelector(".equipment-remove").addEventListener("click", () => item.remove());
+        equipmentList.append(item);
+      }
+
+      document.querySelector("#add-equipment").addEventListener("click", addEquipmentItem);
+      addEquipmentItem();
       const requiredFields = [
         {
           input: vesselNameInput,
@@ -1145,16 +1241,37 @@
             return;
           }
 
+          const equipment = [...equipmentList.querySelectorAll(".equipment-item")]
+            .map((item) => ({
+              name: item.querySelector("[data-equipment-name]").value.trim(),
+              model_serial: item.querySelector("[data-equipment-model]").value.trim(),
+              specifications: item.querySelector("[data-equipment-specifications]").value.trim(),
+              notes: item.querySelector("[data-equipment-notes]").value.trim(),
+            }))
+            .filter((item) => item.name || item.model_serial || item.specifications || item.notes);
+          const primaryEngine = equipment.find((item) =>
+            /engine/i.test(item.name),
+          ) || equipment[0] || {};
+          const pumpDetails = equipment
+            .filter((item) => /pump/i.test(item.name))
+            .map((item) => [item.name, item.model_serial, item.specifications, item.notes].filter(Boolean).join(" — "))
+            .join("; ");
+
           const { error: insertError } = await supabaseClient.from("vessels").insert({
             vessel_name: vesselNameInput.value.trim(),
             registration_number: registrationNumberInput.value.trim(),
             vessel_type: vesselTypeInput.value,
+            owner_name: ownerNameInput.value.trim() || "OBM Technic",
+            owner_contact: ownerContactInput.value.trim() || null,
             length_m: Number(lengthInput.value),
             gross_tonnage:
-              grossTonnageInput.value === "" ? null : Number(grossTonnageInput.value),
-            engine_details: engineDetailsInput.value.trim() || null,
-            serial_number: serialNumberInput.value.trim() || null,
-            pumps: pumpsInput.value.trim() || null,
+              displacementInput.value === "" ? null : Number(displacementInput.value),
+            equipment,
+            engine_details: [primaryEngine.name, primaryEngine.model_serial]
+              .filter(Boolean)
+              .join(" — ") || null,
+            serial_number: primaryEngine.model_serial || null,
+            pumps: pumpDetails || null,
             created_by: authData.user.id,
           });
 
@@ -1163,12 +1280,17 @@
             showError(
               insertError.code === "23505"
                 ? "That registration number is already in use."
+                : insertError.code === "42703" || insertError.code === "PGRST204"
+                  ? "The vessels table is missing Sprint 2 fields. Apply supabase-sprint2-feedback.sql and try again."
                 : "The vessel could not be registered. Please try again.",
             );
             return;
           }
 
           vesselForm.reset();
+          ownerNameInput.value = "OBM Technic";
+          equipmentList.replaceChildren();
+          addEquipmentItem();
           vesselForm.dataset.submitted = "false";
           requiredFields.forEach((field) => {
             field.input.removeAttribute("aria-invalid");
