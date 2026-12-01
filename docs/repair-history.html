@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="VesselSync dashboard for vessel information and repair management."
+      content="Review repair history and recurring faults across the VesselSync fleet."
     />
     <meta name="theme-color" content="#f5f7fa" />
-    <title>Dashboard &amp; Vessels | VesselSync</title>
+    <title>Repair History | VesselSync</title>
     <style>
       :root {
         color-scheme: light;
@@ -623,23 +623,6 @@
         font-weight: 620;
       }
 
-      .recurring-summary {
-        display: grid;
-        gap: 3px;
-      }
-
-      .recurring-summary strong {
-        color: var(--maroon);
-        font-size: 17px;
-        font-weight: 680;
-        line-height: 1;
-      }
-
-      .recurring-summary span {
-        color: #858e98;
-        font-size: 9px;
-      }
-
       .action-arrow {
         width: 15px;
         height: 15px;
@@ -681,7 +664,6 @@
 
       .table-toolbar {
         display: flex;
-        flex-wrap: wrap;
         min-height: 73px;
         align-items: center;
         justify-content: space-between;
@@ -906,6 +888,135 @@
         background: #fbf5f5;
       }
 
+      .repair-history-page .welcome,
+      .repair-history-page .metrics-grid,
+      .repair-history-page .quick-actions-section,
+      .repair-history-page .vessels-section {
+        display: none;
+      }
+
+      .history-heading {
+        margin: 0 0 24px;
+      }
+
+      .history-heading p {
+        margin: 0 0 7px;
+        color: #8a939e;
+        font-size: 10px;
+      }
+
+      .history-heading h1 {
+        margin: 0;
+        color: #232b35;
+        font-size: clamp(24px, 2.4vw, 31px);
+        font-weight: 640;
+        letter-spacing: -0.055em;
+      }
+
+      .history-heading .history-description {
+        margin-top: 7px;
+        color: #858e98;
+        font-size: 11px;
+      }
+
+      .history-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .history-toolbar .search-wrap {
+        width: min(100%, 290px);
+      }
+
+      .history-filter {
+        height: 38px;
+        padding: 0 11px;
+        border: 1px solid #e3e6ea;
+        border-radius: 7px;
+        background: #fff;
+        color: #59646f;
+        font-size: 10px;
+      }
+
+      .recurring-badge {
+        display: inline-flex;
+        min-height: 20px;
+        align-items: center;
+        margin-left: 7px;
+        padding: 0 8px;
+        border-radius: 20px;
+        background: #fbf3e5;
+        color: #9b6819;
+        font-size: 9px;
+        font-weight: 620;
+        white-space: nowrap;
+      }
+
+      .repair-status {
+        display: inline-flex;
+        min-height: 22px;
+        align-items: center;
+        padding: 0 9px;
+        border-radius: 20px;
+        background: #f0f1f3;
+        color: #69737f;
+        font-size: 9px;
+        font-weight: 570;
+      }
+
+      .repair-status[data-status="completed"] {
+        background: #edf6f0;
+        color: #39805c;
+      }
+
+      .repair-status[data-status="pending"] {
+        background: #fbf3e5;
+        color: #a87520;
+      }
+
+      .repair-status[data-status="in progress"] {
+        background: #edf3fa;
+        color: #567ca6;
+      }
+
+      .repair-fault {
+        color: #37414c;
+        font-weight: 620;
+      }
+
+      .repair-description {
+        display: block;
+        max-width: 380px;
+        margin-top: 4px;
+        color: #89929d;
+        font-size: 9px;
+        white-space: normal;
+      }
+
+      .repair-description strong {
+        display: block;
+        margin-top: 3px;
+        color: #46515c;
+      }
+
+      .history-empty {
+        min-height: 150px;
+        text-align: center;
+        white-space: normal;
+      }
+
+      @media (max-width: 1120px) {
+        .history-toolbar {
+          align-items: stretch;
+        }
+
+        .history-toolbar .search-wrap {
+          flex: 1 1 100%;
+        }
+      }
+
       .empty-row td {
         height: 150px;
         text-align: center;
@@ -963,30 +1074,6 @@
         width: 13px;
         height: 13px;
         color: #528369;
-      }
-
-      .owner-filter {
-        min-height: 36px;
-        padding: 0 10px;
-        border: 1px solid #dfe3e8;
-        border-radius: 7px;
-        background: #fff;
-        color: #56616d;
-        font-size: 10px;
-      }
-
-      @media (max-width: 1120px) {
-        .table-toolbar {
-          justify-content: flex-start;
-        }
-
-        .table-toolbar-copy {
-          flex: 1 1 100%;
-        }
-
-        .search-wrap {
-          flex: 1 1 250px;
-        }
       }
 
       .toast {
@@ -1233,10 +1320,10 @@
       }
     </style>
   </head>
-  <body>
+  <body class="repair-history-page" data-page="repair-history">
     <div class="app-shell">
       <aside class="sidebar" aria-label="Main navigation">
-        <a class="brand-lockup" href="#dashboard" aria-label="VesselSync dashboard">
+        <a class="brand-lockup" href="dashboard-vessel-list.html#dashboard" aria-label="VesselSync dashboard">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
               <path
@@ -1259,7 +1346,7 @@
 
         <p class="nav-label">Workspace</p>
         <nav class="primary-nav" aria-label="Workspace">
-          <a class="nav-item is-active" href="#dashboard" data-section-link="dashboard" aria-current="page">
+          <a class="nav-item" href="dashboard-vessel-list.html#dashboard" data-section-link="dashboard">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <rect x="2.8" y="2.8" width="6" height="6" rx="1.3" stroke="currentColor" stroke-width="1.4" />
               <rect x="11.2" y="2.8" width="6" height="6" rx="1.3" stroke="currentColor" stroke-width="1.4" />
@@ -1268,7 +1355,7 @@
             </svg>
             Dashboard
           </a>
-          <a class="nav-item" href="#vessel-list" data-section-link="vessel-list">
+          <a class="nav-item" href="dashboard-vessel-list.html#vessel-list" data-section-link="vessel-list">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="m2.8 11.1 1.8-6.3h10.8l1.8 6.3-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" />
               <path d="M6.7 4.8V3h6.6v1.8M4.5 9.4h11" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
@@ -1283,7 +1370,7 @@
             </svg>
             Maintenance
           </button>
-          <a class="nav-item" href="repair-history.html">
+          <a class="nav-item is-active" href="repair-history.html" data-section-link="repair-history" aria-current="page">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M3.1 5.2h13.8M3.1 9.9h13.8M3.1 14.6h8" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
               <circle cx="15" cy="14.6" r="2" stroke="currentColor" stroke-width="1.4" />
@@ -1313,7 +1400,7 @@
             <span class="workspace-name">OBM Technic</span>
             <span class="workspace-status">Workspace active</span>
           </div>
-          <a class="logout-link" href="login-interface-staff-admin.html">
+          <a class="logout-link" href="index.html" data-logout>
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M8.1 4H4.4a1.4 1.4 0 0 0-1.4 1.4v9.2A1.4 1.4 0 0 0 4.4 16h3.7M12.2 6.2l3.8 3.8-3.8 3.8M7.1 10h8.7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
             </svg>
@@ -1330,7 +1417,7 @@
                 <path d="m2.5 7.1 5.5-4.3 5.5 4.3v6a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8v-6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.2" />
                 <path d="M6.2 13.9V9h3.6v4.9" stroke="currentColor" stroke-linejoin="round" stroke-width="1.2" />
               </svg>
-              <strong>Dashboard</strong>
+              <strong>Repair History</strong>
             </div>
 
             <div class="topbar-actions">
@@ -1367,20 +1454,71 @@
                   </div>
                 </section>
               </div>
-              <div class="user-menu" aria-label="Signed in as Aina Rahman, Administrator">
-                <span class="avatar" aria-hidden="true">AR</span>
+              <div class="user-menu" data-auth-user-menu>
+                <span class="avatar" data-auth-initials aria-hidden="true"></span>
                 <span class="user-details">
-                  <strong>Aina Rahman</strong>
-                  <span>Administrator</span>
+                  <strong data-auth-full-name></strong>
+                  <span data-auth-role></span>
                 </span>
               </div>
             </div>
           </header>
 
+          <section class="history-heading" aria-labelledby="history-heading">
+            <p>Fleet records</p>
+            <h1 id="history-heading">Repair History</h1>
+            <p class="history-description">Review repair jobs and identify recurring faults across your vessels.</p>
+          </section>
+
+          <section class="table-card" aria-label="Fleet repair records">
+            <div class="table-toolbar">
+              <div class="table-toolbar-copy">
+                <strong>All Repair Records</strong>
+                <span id="history-results" aria-live="polite">Loading repair history...</span>
+              </div>
+              <div class="history-toolbar">
+                <div class="search-wrap">
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <circle cx="8.8" cy="8.8" r="5.7" stroke="currentColor" stroke-width="1.5" />
+                    <path d="m13 13 4 4" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" />
+                  </svg>
+                  <input class="search-input" id="repair-search" type="search" autocomplete="off" placeholder="Search vessel, fault, or registration..." aria-label="Search repair history" aria-controls="repair-table-body" />
+                </div>
+                <select class="history-filter" id="issue-filter" aria-label="Filter repair issues">
+                  <option value="all">All Repairs</option>
+                  <option value="recurring">Recurring Issues Only</option>
+                </select>
+                <select class="history-filter" id="status-filter" aria-label="Filter by repair status">
+                  <option value="all">All Statuses</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="vessel-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Vessel Name</th>
+                    <th scope="col">Registration No.</th>
+                    <th scope="col">Repair Job/Fault</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Date</th>
+                  </tr>
+                </thead>
+                <tbody id="repair-table-body">
+                  <tr class="empty-row"><td class="history-empty" colspan="5">Loading repair history...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <footer class="table-footer">
+              <span id="repair-count" aria-live="polite">Loading repair records...</span>
+              <span class="table-footer-note">Recurring badges mark repeated fault titles on the same vessel.</span>
+            </footer>
+          </section>
+
           <section class="welcome" aria-labelledby="welcome-heading">
             <div class="welcome-copy">
               <p>Here’s what’s happening with your fleet today.</p>
-              <h1 id="welcome-heading">Welcome back, <span>Aina</span></h1>
+              <h1 id="welcome-heading">Welcome back, <span data-auth-first-name></span></h1>
             </div>
             <p class="welcome-note">Your vessel operations at a glance</p>
           </section>
@@ -1482,22 +1620,6 @@
                   <path d="M4 10h12m-4-4 4 4-4 4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
                 </svg>
               </button>
-              <a class="quick-action" href="repair-history.html" aria-label="View recurring issues across the fleet">
-                <span class="action-icon" aria-hidden="true">
-                  <svg viewBox="0 0 20 20" fill="none">
-                    <path d="M10 3.2 17 16H3l7-12.8Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" />
-                    <path d="M10 7.3v4.1M10 14h.01" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" />
-                  </svg>
-                </span>
-                <span class="recurring-summary">
-                  <span class="action-label">Recurring Issues</span>
-                  <strong id="recurring-fault-count" aria-live="polite">—</strong>
-                  <span>Across the fleet</span>
-                </span>
-                <svg class="action-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path d="M4 10h12m-4-4 4 4-4 4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
-                </svg>
-              </a>
             </div>
           </section>
 
@@ -1535,25 +1657,6 @@
                     </svg>
                   </button>
                 </div>
-                <select class="owner-filter" id="owner-filter" aria-label="Filter vessels by owner">
-                  <option value="all">All Owners</option>
-                  <option value="obm">OBM Technic</option>
-                  <option value="external">External Owners</option>
-                </select>
-                <select class="owner-filter" id="vessel-type-filter" aria-label="Filter vessels by type">
-                  <option value="all">All Vessel Types</option>
-                </select>
-                <select class="owner-filter" id="status-filter" aria-label="Filter vessels by status">
-                  <option value="all">All Statuses</option>
-                </select>
-                <select class="owner-filter" id="vessel-sort" aria-label="Sort vessels">
-                  <option value="name">Name (A–Z)</option>
-                  <option value="name-desc">Name (Z–A)</option>
-                  <option value="updated-desc">Updated (Newest)</option>
-                  <option value="updated-asc">Updated (Oldest)</option>
-                  <option value="owner-asc">Owner (A–Z)</option>
-                  <option value="owner-desc">Owner (Z–A)</option>
-                </select>
               </div>
 
               <div class="table-scroll">
@@ -1563,7 +1666,6 @@
                       <th scope="col">Vessel Name</th>
                       <th scope="col">Registration No.</th>
                       <th scope="col">Type</th>
-                      <th scope="col">Owner</th>
                       <th scope="col">Status</th>
                       <th scope="col">Last Updated</th>
                       <th scope="col"><span class="visually-hidden">Actions</span></th>
@@ -1603,10 +1705,6 @@
       let vessels = [];
       const vesselTableBody = document.querySelector("#vessel-table-body");
       const registrationSearch = document.querySelector("#registration-search");
-      const ownerFilter = document.querySelector("#owner-filter");
-      const vesselTypeFilter = document.querySelector("#vessel-type-filter");
-      const statusFilter = document.querySelector("#status-filter");
-      const vesselSort = document.querySelector("#vessel-sort");
       const clearSearch = document.querySelector("#clear-search");
       const resultsSummary = document.querySelector("#results-summary");
       const vesselCount = document.querySelector("#vessel-count");
@@ -1633,45 +1731,10 @@
 
       function renderVessels() {
         const query = registrationSearch.value.trim().toLocaleLowerCase();
-        const selectedOwner = ownerFilter.value;
-        const selectedType = vesselTypeFilter.value;
-        const selectedStatus = statusFilter.value;
-        const filteredVessels = vessels.filter((vessel) => {
-          const matchesQuery =
-            vessel.name.toLocaleLowerCase().includes(query) ||
-            vessel.registration.toLocaleLowerCase().includes(query);
-          const isObmOwner = vessel.owner.toLocaleLowerCase() === "obm technic";
-          const matchesOwner = selectedOwner === "all" ||
-            (selectedOwner === "obm" && isObmOwner) ||
-            (selectedOwner === "external" && !isObmOwner) ||
-            selectedOwner === `owner:${vessel.owner}`;
-          const matchesType = selectedType === "all" ||
-            vessel.type.toLocaleLowerCase() === selectedType.toLocaleLowerCase();
-          const matchesStatus = selectedStatus === "all" ||
-            vessel.status.toLocaleLowerCase() === selectedStatus;
-          return matchesQuery && matchesOwner && matchesType && matchesStatus;
-        });
-        if (vesselSort.value === "owner-asc" || vesselSort.value === "owner-desc") {
-          const direction = vesselSort.value === "owner-asc" ? 1 : -1;
-          filteredVessels.sort((a, b) =>
-            a.owner.localeCompare(b.owner, undefined, { sensitivity: "base" }) * direction ||
-            a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
-          );
-        } else if (vesselSort.value === "name-desc") {
-          filteredVessels.sort((a, b) =>
-            b.name.localeCompare(a.name, undefined, { sensitivity: "base" }),
-          );
-        } else if (vesselSort.value === "updated-desc" || vesselSort.value === "updated-asc") {
-          const direction = vesselSort.value === "updated-desc" ? -1 : 1;
-          filteredVessels.sort((a, b) =>
-            ((Date.parse(a.updatedAt) || 0) - (Date.parse(b.updatedAt) || 0)) * direction ||
-            a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
-          );
-        } else {
-          filteredVessels.sort((a, b) =>
-            a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
-          );
-        }
+        const filteredVessels = vessels.filter((vessel) =>
+          vessel.name.toLocaleLowerCase().includes(query) ||
+          vessel.registration.toLocaleLowerCase().includes(query),
+        );
 
         clearSearch.hidden = query.length === 0;
         vesselCount.textContent = String(filteredVessels.length);
@@ -1679,7 +1742,7 @@
         if (filteredVessels.length === 0) {
           vesselTableBody.innerHTML = `
             <tr class="empty-row">
-              <td colspan="7">
+              <td colspan="6">
                 <div class="empty-state">
                   <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                     <circle cx="8.8" cy="8.8" r="5.7" stroke="currentColor" stroke-width="1.4" />
@@ -1696,11 +1759,9 @@
               ? "status-operational"
               : "status-maintenance";
             const profileUrl = new URL("vessel-profile.html", window.location.href);
-            [
-              "id", "name", "registration", "type", "owner", "ownerContact",
-              "equipment", "engineDetails", "serialNumber", "pumps", "status",
-              "grossTonnage",
-            ].forEach((key) => profileUrl.searchParams.set(key, vessel[key] || ""));
+            Object.entries(vessel).forEach(([key, value]) => {
+              profileUrl.searchParams.set(key, value);
+            });
             return `
               <tr>
                 <td>
@@ -1711,12 +1772,11 @@
                         <path d="M6.7 5.2V3.5h6.6v1.7M4.2 9.3h11.6M3.4 16.2c1.2-.8 2.3-.8 3.4 0s2.3.8 3.4 0 2.3-.8 3.4 0 2.3.8 3.4 0" stroke="currentColor" stroke-linecap="round" stroke-width="1.25" />
                       </svg>
                     </span>
-                    <span class="vessel-name">${escapeHtml(vessel.name)}<span class="vessel-subtitle">${escapeHtml(vessel.owner)}</span></span>
+                    <span class="vessel-name">${escapeHtml(vessel.name)}<span class="vessel-subtitle">OBM Technic fleet</span></span>
                   </div>
                 </td>
                 <td class="registration-number">${escapeHtml(vessel.registration)}</td>
                 <td>${escapeHtml(vessel.type)}</td>
-                <td>${escapeHtml(vessel.owner)}</td>
                 <td><span class="status-pill ${statusClass}">${escapeHtml(vessel.status)}</span></td>
                 <td>${escapeHtml(vessel.updated)}</td>
                 <td><a class="view-button" href="${escapeHtml(profileUrl.href)}">View</a></td>
@@ -1734,7 +1794,7 @@
         function renderLoadingState() {
           vesselTableBody.innerHTML = `
             <tr class="empty-row">
-              <td colspan="7">
+              <td colspan="6">
                 <div class="empty-state">
                   <strong>Loading vessels...</strong>
                   <span>Retrieving registered vessels from the directory.</span>
@@ -1747,7 +1807,7 @@
         function renderErrorState() {
           vesselTableBody.innerHTML = `
             <tr class="empty-row">
-              <td colspan="7">
+              <td colspan="6">
                 <div class="empty-state">
                   <strong>Vessels could not be loaded</strong>
                   <span>Please refresh the page and try again.</span>
@@ -1762,7 +1822,7 @@
 
           const { data, count, error } = await supabaseClient
             .from("vessels")
-            .select("id, vessel_name, registration_number, vessel_type, owner_name, owner_contact, gross_tonnage, equipment, engine_details, serial_number, pumps, created_at", {
+            .select("id, vessel_name, registration_number, vessel_type, created_at", {
               count: "exact",
             })
             .order("vessel_name");
@@ -1781,15 +1841,7 @@
             name: vessel.vessel_name || "",
             registration: vessel.registration_number || "",
             type: vessel.vessel_type || "—",
-            owner: vessel.owner_name || "OBM Technic",
-            ownerContact: vessel.owner_contact || "",
-            grossTonnage: vessel.gross_tonnage == null ? "" : String(vessel.gross_tonnage),
-            equipment: JSON.stringify(VesselSyncData.parseJsonArray(vessel.equipment)),
-            engineDetails: vessel.engine_details || "",
-            serialNumber: vessel.serial_number || "",
-            pumps: vessel.pumps || "",
             status: "Operational",
-            updatedAt: vessel.created_at || "",
             updated: vessel.created_at
               ? new Intl.DateTimeFormat("en", {
                   day: "numeric",
@@ -1798,61 +1850,9 @@
                 }).format(new Date(vessel.created_at))
               : "—",
           }));
-          const distinctOwners = [...new Set(vessels.map((vessel) => vessel.owner))]
-            .filter((owner) => owner && owner.toLocaleLowerCase() !== "obm technic")
-            .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-          distinctOwners.forEach((owner) => {
-            const option = new Option(owner, `owner:${owner}`);
-            ownerFilter.append(option);
-          });
-          const distinctTypes = [...new Set(vessels.map((vessel) => vessel.type).filter(Boolean))]
-            .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-          distinctTypes.forEach((type) => {
-            const option = new Option(type, type);
-            vesselTypeFilter.append(option);
-          });
-          const distinctStatuses = [...new Set(vessels.map((vessel) => vessel.status).filter(Boolean))];
-          distinctStatuses.forEach((status) => {
-            statusFilter.append(new Option(status, status.toLocaleLowerCase()));
-          });
           totalRegisteredVessels = count ?? vessels.length;
           totalVessels.textContent = String(totalRegisteredVessels);
           renderVessels();
-        }
-
-        async function loadRecurringIssueCount() {
-          const recurringCount = document.querySelector("#recurring-fault-count");
-          const repairs = [];
-
-          for (let offset = 0; ; offset += 1000) {
-            const { data, error } = await supabaseClient
-              .from("repairs")
-              .select("vessel_id, repair_title")
-              .order("repair_date", { ascending: false })
-              .order("id", { ascending: true })
-              .range(offset, offset + 999);
-
-            if (error) {
-              console.error("Unable to load repairs for the recurring-issue summary.", error);
-              recurringCount.textContent = "—";
-              showToast("Recurring issues could not be loaded.");
-              return;
-            }
-
-            repairs.push(...data);
-            if (data.length < 1000) break;
-          }
-
-          const issueCounts = new Map();
-          repairs.forEach((repair) => {
-            const fault = String(repair.repair_title || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
-            if (!repair.vessel_id || !fault) return;
-            const key = `${repair.vessel_id}\u0000${fault}`;
-            issueCounts.set(key, (issueCounts.get(key) || 0) + 1);
-          });
-          recurringCount.textContent = String(
-            [...issueCounts.values()].filter((count) => count > 1).length,
-          );
         }
 
       function showToast(message) {
@@ -1865,10 +1865,6 @@
       }
 
       registrationSearch.addEventListener("input", renderVessels);
-      ownerFilter.addEventListener("change", renderVessels);
-      vesselTypeFilter.addEventListener("change", renderVessels);
-      statusFilter.addEventListener("change", renderVessels);
-      vesselSort.addEventListener("change", renderVessels);
       clearSearch.addEventListener("click", () => {
         registrationSearch.value = "";
         renderVessels();
@@ -1892,9 +1888,11 @@
       });
 
       function updateActiveNavigation() {
-        const activeSection = window.location.hash === "#vessel-list"
-          ? "vessel-list"
-          : "dashboard";
+        const activeSection = document.body.dataset.page === "repair-history"
+          ? "repair-history"
+          : window.location.hash === "#vessel-list"
+            ? "vessel-list"
+            : "dashboard";
 
         document.querySelectorAll("[data-section-link]").forEach((link) => {
           const isActive = link.dataset.sectionLink === activeSection;
@@ -1919,11 +1917,210 @@
         });
       });
 
-      loadVessels();
-      loadRecurringIssueCount().catch((error) => {
-        console.error("Unexpected error loading the recurring-issue summary.", error);
-        document.querySelector("#recurring-fault-count").textContent = "Unavailable";
-        showToast("Recurring issues could not be loaded.");
+      if (document.body.dataset.page !== "repair-history") {
+        loadVessels();
+      }
+    </script>
+    <script>
+      const repairTableBody = document.querySelector("#repair-table-body");
+      const repairSearch = document.querySelector("#repair-search");
+      const issueFilter = document.querySelector("#issue-filter");
+      const statusFilter = document.querySelector("#status-filter");
+      const historyResults = document.querySelector("#history-results");
+      const repairCount = document.querySelector("#repair-count");
+      let repairRecords = [];
+
+      function escapeHistoryHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[character]);
+      }
+
+      function normalizeFault(value) {
+        return String(value || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+      }
+
+      function formatRepairDate(value) {
+        if (!value) return "—";
+        const date = new Date(`${value}T00:00:00`);
+        return Number.isNaN(date.getTime())
+          ? "—"
+          : new Intl.DateTimeFormat("en", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            }).format(date);
+      }
+
+      function formatRepairMoney(value) {
+        const amount = Number(value);
+        return Number.isFinite(amount)
+          ? new Intl.NumberFormat("en-MY", {
+              style: "currency",
+              currency: "MYR",
+            }).format(amount)
+          : "—";
+      }
+
+      async function fetchAllRows(queryForRange) {
+        const rows = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data, error } = await queryForRange(offset, offset + 999);
+          if (error) throw error;
+          rows.push(...data);
+          if (data.length < 1000) return rows;
+        }
+      }
+
+      function renderRepairHistory() {
+        const query = repairSearch.value.trim().toLocaleLowerCase();
+        const recurringOnly = issueFilter.value === "recurring";
+        const selectedStatus = statusFilter.value.toLocaleLowerCase();
+        const issueCounts = new Map();
+
+        repairRecords.forEach((repair) => {
+          const fault = normalizeFault(repair.repair_title);
+          if (!repair.vessel_id || !fault) return;
+          const key = `${repair.vessel_id}\u0000${fault}`;
+          issueCounts.set(key, (issueCounts.get(key) || 0) + 1);
+        });
+
+        const matchingRecords = repairRecords.filter((repair) => {
+          const fault = normalizeFault(repair.repair_title);
+          const isRecurring = Boolean(
+            repair.vessel_id &&
+            fault &&
+            issueCounts.get(`${repair.vessel_id}\u0000${fault}`) > 1,
+          );
+          const matchesQuery = [
+            repair.vessel_name,
+            repair.registration_number,
+            repair.repair_title,
+            repair.repair_description,
+            repair.status,
+          ].some((value) => String(value || "").toLocaleLowerCase().includes(query));
+          const matchesStatus = selectedStatus === "all" ||
+            String(repair.status || "").toLocaleLowerCase() === selectedStatus;
+          return matchesQuery && matchesStatus && (!recurringOnly || isRecurring);
+        });
+
+        if (matchingRecords.length === 0) {
+          repairTableBody.innerHTML = `
+            <tr class="empty-row">
+              <td class="history-empty" colspan="5">
+                ${repairRecords.length === 0
+                  ? "No repair records found."
+                  : "No repair records match your search and filters."}
+              </td>
+            </tr>`;
+        } else {
+          repairTableBody.innerHTML = matchingRecords.map((repair) => {
+            const fault = normalizeFault(repair.repair_title);
+            const issueKey = `${repair.vessel_id}\u0000${fault}`;
+            const isRecurring = Boolean(
+              repair.vessel_id && fault && issueCounts.get(issueKey) > 1,
+            );
+            const status = String(repair.status || "—");
+            return `
+              <tr>
+                <td>
+                  <div class="vessel-name-cell">
+                    <span class="vessel-name">${escapeHistoryHtml(repair.vessel_name || "—")}</span>
+                  </div>
+                </td>
+                <td class="registration-number">${escapeHistoryHtml(repair.registration_number || "—")}</td>
+                <td>
+                  <span class="repair-fault">${escapeHistoryHtml(repair.repair_title || "—")}</span>
+                  ${isRecurring ? '<span class="recurring-badge">Recurring Issue</span>' : ""}
+                  ${repair.repair_description
+                    ? `<span class="repair-description"><strong>Repair Scope / Work Done:</strong>${escapeHistoryHtml(repair.repair_description)}</span>`
+                    : ""}
+                  ${(() => {
+                    const items = VesselSyncData.parseJsonArray(repair.line_items)
+                      .filter((item) => item && typeof item === "object");
+                    if (items.length === 0 && repair.estimated_total == null) return "";
+                    return `<span class="repair-description">
+                      <strong>Commercial &amp; Itemized Quotation Breakdown</strong>
+                      ${items.map((item) => `${escapeHistoryHtml(item.description || item.item_description || "Item")}${item.model_spec ? ` · ${escapeHistoryHtml(item.model_spec)}` : ""} · Qty ${escapeHistoryHtml(String(item.quantity ?? 0))} × ${escapeHistoryHtml(formatRepairMoney(item.unit_cost))} = ${escapeHistoryHtml(formatRepairMoney(item.line_total))}`).join("<br>")}
+                      <strong>Estimated Total: ${escapeHistoryHtml(formatRepairMoney(repair.estimated_total ?? repair.subtotal))}</strong>
+                    </span>`;
+                  })()}
+                </td>
+                <td><span class="repair-status" data-status="${escapeHistoryHtml(status.toLocaleLowerCase())}">${escapeHistoryHtml(status)}</span></td>
+                <td>${escapeHistoryHtml(formatRepairDate(repair.repair_date))}</td>
+              </tr>`;
+          }).join("");
+        }
+
+        const noun = matchingRecords.length === 1 ? "repair" : "repairs";
+        historyResults.textContent = `Showing ${matchingRecords.length} of ${repairRecords.length} ${noun}`;
+        repairCount.textContent = `${matchingRecords.length} record${matchingRecords.length === 1 ? "" : "s"}`;
+      }
+
+      function renderRepairError() {
+        repairTableBody.innerHTML = `
+          <tr class="empty-row">
+            <td class="history-empty" colspan="5">Repair history could not be loaded. Please refresh the page and try again.</td>
+          </tr>`;
+        historyResults.textContent = "The repair history is unavailable.";
+        repairCount.textContent = "No records available";
+      }
+
+      async function loadRepairHistory() {
+        try {
+          const [repairs, vessels] = await Promise.all([
+            fetchAllRows((start, end) => supabaseClient
+              .from("repairs")
+              .select("vessel_id, repair_title, repair_description, status, repair_date, line_items, subtotal, estimated_total")
+              .order("repair_date", { ascending: false })
+              .order("id", { ascending: true })
+              .range(start, end)),
+            fetchAllRows((start, end) => supabaseClient
+              .from("vessels")
+              .select("id, vessel_name, registration_number")
+              .order("vessel_name")
+              .order("id", { ascending: true })
+              .range(start, end)),
+          ]);
+          const vesselById = new Map(vessels.map((vessel) => [vessel.id, vessel]));
+          repairRecords = repairs.map((repair) => {
+            const vessel = vesselById.get(repair.vessel_id);
+            return {
+              ...repair,
+              vessel_name: vessel?.vessel_name || "—",
+              registration_number: vessel?.registration_number || "—",
+            };
+          });
+
+          const statuses = [...new Set(
+            repairRecords.map((repair) => String(repair.status || "").trim()).filter(Boolean),
+          )].sort((a, b) => a.localeCompare(b));
+          statuses.forEach((status) => {
+            const option = document.createElement("option");
+            option.value = status;
+            option.textContent = status;
+            statusFilter.append(option);
+          });
+
+          renderRepairHistory();
+        } catch (error) {
+          console.error("Unable to load fleet repair history.", error);
+          renderRepairError();
+        }
+      }
+
+      repairSearch.addEventListener("input", renderRepairHistory);
+      issueFilter.addEventListener("change", renderRepairHistory);
+      statusFilter.addEventListener("change", renderRepairHistory);
+      initializeLogoutButtons();
+      initializeProtectedPage().then((authenticatedProfile) => {
+        if (authenticatedProfile) {
+          loadRepairHistory();
+        }
       });
     </script>
     <style>
