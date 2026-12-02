@@ -34,7 +34,6 @@
       }
 
       body {
-        min-width: 1150px;
         min-height: 100vh;
         margin: 0;
         background: var(--canvas);
@@ -434,7 +433,7 @@
 
       .booking-table {
         width: 100%;
-        min-width: 1500px;
+        min-width: 900px;
         border-collapse: collapse;
         text-align: left;
         white-space: nowrap;
@@ -450,7 +449,7 @@
       }
 
       .booking-table td {
-        height: 72px;
+        height: 64px;
         padding: 0 16px;
         border-top: 1px solid #eff0f2;
         color: #616d79;
@@ -652,6 +651,131 @@
         opacity: 0.47;
       }
 
+      .details-button {
+        min-height: 30px;
+        padding: 0 11px;
+        border: 1px solid #e4d7d9;
+        border-radius: 6px;
+        background: #fff;
+        color: var(--maroon);
+        font-size: 10px;
+        font-weight: 620;
+        cursor: pointer;
+      }
+
+      .details-button:hover {
+        border-color: #c99da2;
+        background: #fbf6f6;
+      }
+
+      .booking-dialog {
+        width: min(640px, calc(100% - 32px));
+        max-height: min(88vh, 760px);
+        padding: 0;
+        overflow: auto;
+        border: 1px solid #e6e8ec;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 20px 70px rgb(25 33 43 / 22%);
+        color: #202630;
+      }
+
+      .booking-dialog::backdrop {
+        background: rgb(25 33 43 / 48%);
+        backdrop-filter: blur(2px);
+      }
+
+      .dialog-content {
+        padding: 25px;
+      }
+
+      .dialog-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 22px;
+      }
+
+      .dialog-eyebrow {
+        margin: 0 0 6px;
+        color: var(--maroon);
+        font-size: 9px;
+        font-weight: 690;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .dialog-header h2 {
+        margin: 0;
+        color: #28323d;
+        font-size: 20px;
+        font-weight: 650;
+        letter-spacing: -0.035em;
+      }
+
+      .dialog-close {
+        min-height: 32px;
+        padding: 0 11px;
+        border: 1px solid #e5e8ec;
+        border-radius: 6px;
+        background: #fff;
+        color: #65707c;
+        font-size: 10px;
+        cursor: pointer;
+      }
+
+      .dialog-close:hover {
+        background: #f7f8fa;
+      }
+
+      .detail-section + .detail-section {
+        margin-top: 17px;
+      }
+
+      .detail-section h3 {
+        margin: 0 0 10px;
+        color: #56616d;
+        font-size: 11px;
+        font-weight: 650;
+      }
+
+      .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1px;
+        overflow: hidden;
+        border: 1px solid #eceef1;
+        border-radius: 8px;
+        background: #eceef1;
+      }
+
+      .detail-field {
+        min-width: 0;
+        padding: 11px 12px;
+        background: #fff;
+      }
+
+      .detail-field.is-wide {
+        grid-column: 1 / -1;
+      }
+
+      .detail-label {
+        display: block;
+        margin-bottom: 5px;
+        color: #929aa4;
+        font-size: 9px;
+        font-weight: 600;
+      }
+
+      .detail-value {
+        display: block;
+        overflow-wrap: anywhere;
+        color: #39434f;
+        font-size: 11px;
+        line-height: 1.55;
+      }
+
       .table-footer {
         display: flex;
         min-height: 47px;
@@ -721,6 +845,171 @@
         width: 17px;
         height: 17px;
         flex: 0 0 auto;
+      }
+
+      @media (max-width: 900px) {
+        .sidebar {
+          position: static;
+          width: auto;
+          border-right: 0;
+          border-bottom: 1px solid #e9ebef;
+        }
+
+        .brand-lockup {
+          padding: 16px 18px;
+        }
+
+        .nav-label,
+        .workspace-card {
+          display: none;
+        }
+
+        .primary-nav {
+          display: flex;
+          gap: 4px;
+          overflow-x: auto;
+          padding: 0 12px 10px;
+        }
+
+        .nav-item {
+          flex: 0 0 auto;
+        }
+
+        .sidebar-bottom {
+          display: flex;
+          justify-content: flex-end;
+          padding: 0 12px 9px;
+        }
+
+        .main-area {
+          margin-left: 0;
+        }
+
+        .main-content {
+          padding: 28px;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .table-toolbar {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .table-controls {
+          width: 100%;
+          justify-content: space-between;
+        }
+
+        .table-scroll {
+          overflow: visible;
+        }
+
+        .booking-table {
+          display: block;
+          min-width: 0;
+          white-space: normal;
+        }
+
+        .booking-table thead {
+          display: none;
+        }
+
+        .booking-table tbody {
+          display: grid;
+          gap: 10px;
+          padding: 12px;
+        }
+
+        .booking-table tbody tr {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          overflow: hidden;
+          border: 1px solid #e8eaee;
+          border-radius: 8px;
+          background: #fff;
+        }
+
+        .booking-table tbody tr:hover {
+          background: #fff;
+        }
+
+        .booking-table td {
+          display: block;
+          height: auto;
+          min-width: 0;
+          padding: 10px 12px;
+          border: 0;
+          color: #434e59;
+          overflow-wrap: anywhere;
+          white-space: normal;
+        }
+
+        .booking-table td::before {
+          display: block;
+          margin-bottom: 5px;
+          color: #929aa4;
+          content: attr(data-label);
+          font-size: 9px;
+          font-weight: 600;
+        }
+
+        .booking-table td.details-cell,
+        .booking-table td.actions-cell {
+          grid-column: 1 / -1;
+          border-top: 1px solid #eff0f2;
+        }
+
+        .booking-table td.actions-cell {
+          text-align: left;
+        }
+
+        .booking-table td.table-state-cell {
+          grid-column: 1 / -1;
+          padding: 28px 12px;
+          text-align: center;
+        }
+
+        .booking-table td.table-state-cell::before {
+          display: none;
+        }
+      }
+
+      @media (max-width: 540px) {
+        .main-content {
+          padding: 19px 14px;
+        }
+
+        .page-header {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 14px;
+          margin: 25px 0 20px;
+        }
+
+        h1 {
+          font-size: 26px;
+        }
+
+        .table-toolbar {
+          padding: 14px;
+        }
+
+        .table-controls {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .table-footer {
+          align-items: flex-start;
+          flex-direction: column;
+          justify-content: center;
+          padding: 10px 14px;
+        }
+
+        .dialog-content {
+          padding: 19px 15px;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -886,17 +1175,13 @@
             <table class="booking-table">
               <thead>
                 <tr>
-                  <th scope="col">Booking ID</th>
                   <th scope="col">Requester</th>
-                  <th scope="col">Email</th>
-                  <th scope="col">Phone</th>
                   <th scope="col">Vessel Registration</th>
                   <th scope="col">Service Type</th>
                   <th scope="col">Preferred Date</th>
                   <th scope="col">Preferred Time</th>
-                  <th scope="col">Issue Description</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Submitted</th>
+                  <th scope="col">Details</th>
                   <th scope="col" id="booking-actions-heading" class="actions-cell" hidden>Actions</th>
                 </tr>
               </thead>
@@ -911,6 +1196,19 @@
         </section>
       </div>
     </main>
+
+    <dialog class="booking-dialog" id="booking-details-dialog" aria-labelledby="booking-details-title">
+      <div class="dialog-content">
+        <header class="dialog-header">
+          <div>
+            <p class="dialog-eyebrow">Booking details</p>
+            <h2 id="booking-details-title">Request information</h2>
+          </div>
+          <button class="dialog-close" id="close-booking-details" type="button">Close</button>
+        </header>
+        <div id="booking-details-content"></div>
+      </div>
+    </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
@@ -934,6 +1232,8 @@
       const refreshButton = document.querySelector("#refresh-bookings");
       const refreshButtonLabel = refreshButton.textContent;
       const actionsHeading = document.querySelector("#booking-actions-heading");
+      const detailsDialog = document.querySelector("#booking-details-dialog");
+      const detailsContent = document.querySelector("#booking-details-content");
       const filterButtons = [
         ...document.querySelectorAll("[data-status-filter]"),
       ];
@@ -977,20 +1277,72 @@
           : String(value);
       }
 
-      function createCell(value, className = "") {
+      function createCell(value, className = "", label = "") {
         const cell = document.createElement("td");
         if (className) {
           cell.className = className;
         }
+        if (label) {
+          cell.dataset.label = label;
+        }
         cell.textContent = displayValue(value);
         return cell;
+      }
+
+      function appendDetailField(grid, label, value, isWide = false) {
+        const field = document.createElement("div");
+        field.className = isWide ? "detail-field is-wide" : "detail-field";
+        const fieldLabel = document.createElement("span");
+        fieldLabel.className = "detail-label";
+        fieldLabel.textContent = label;
+        const fieldValue = document.createElement("span");
+        fieldValue.className = "detail-value";
+        fieldValue.textContent = displayValue(value);
+        field.append(fieldLabel, fieldValue);
+        grid.append(field);
+      }
+
+      function appendDetailSection(title, fields) {
+        const section = document.createElement("section");
+        section.className = "detail-section";
+        const heading = document.createElement("h3");
+        heading.textContent = title;
+        const grid = document.createElement("div");
+        grid.className = "detail-grid";
+        fields.forEach(([label, value, isWide]) => {
+          appendDetailField(grid, label, value, isWide);
+        });
+        section.append(heading, grid);
+        detailsContent.append(section);
+      }
+
+      function showBookingDetails(booking) {
+        detailsContent.replaceChildren();
+        appendDetailSection("Requester Information", [
+          ["Requester name", booking.requester_name],
+          ["Requester email", booking.requester_email],
+          ["Requester phone", booking.requester_phone],
+        ]);
+        appendDetailSection("Vessel & Service Details", [
+          ["Vessel registration number", booking.vessel_registration_number],
+          ["Service type", booking.service_type],
+          ["Preferred date", formatDate(booking.preferred_date, true)],
+          ["Preferred time", booking.preferred_time],
+          ["Full issue description", booking.description, true],
+        ]);
+        appendDetailSection("Booking Information", [
+          ["Booking Reference", booking.id, true],
+          ["Booking status", booking.status],
+          ["Submission date", formatDate(booking.created_at)],
+        ]);
+        detailsDialog.showModal();
       }
 
       function showTableState(message) {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
         cell.className = "table-state-cell";
-        cell.colSpan = isAdmin ? 12 : 11;
+        cell.colSpan = isAdmin ? 8 : 7;
         cell.textContent = message;
         row.append(cell);
         bookingTableBody.replaceChildren(row);
@@ -1025,19 +1377,24 @@
         const rows = visibleBookings.map((booking) => {
           const row = document.createElement("tr");
           row.append(
-            createCell(booking.id),
-            createCell(booking.requester_name),
-            createCell(booking.requester_email),
-            createCell(booking.requester_phone),
-            createCell(booking.vessel_registration_number, "registration-number"),
-            createCell(booking.service_type),
-            createCell(formatDate(booking.preferred_date, true), "date-cell"),
-            createCell(booking.preferred_time, "time-cell"),
-            createCell(booking.description, "description-cell"),
+            createCell(booking.requester_name, "", "Requester"),
+            createCell(
+              booking.vessel_registration_number,
+              "registration-number",
+              "Vessel Registration",
+            ),
+            createCell(booking.service_type, "", "Service Type"),
+            createCell(
+              formatDate(booking.preferred_date, true),
+              "date-cell",
+              "Preferred Date",
+            ),
+            createCell(booking.preferred_time, "time-cell", "Preferred Time"),
           );
 
           const status = displayValue(booking.status);
           const statusCell = document.createElement("td");
+          statusCell.dataset.label = "Status";
           const statusBadge = document.createElement("span");
           statusBadge.classList.add("status-badge");
           const normalizedStatus = String(booking.status || "").toLowerCase();
@@ -1046,10 +1403,29 @@
           }
           statusBadge.textContent = status;
           statusCell.append(statusBadge);
-          row.append(statusCell, createCell(formatDate(booking.created_at)));
+          row.append(statusCell);
+
+          const detailsCell = document.createElement("td");
+          detailsCell.className = "details-cell";
+          detailsCell.dataset.label = "Details";
+          const detailsButton = document.createElement("button");
+          detailsButton.type = "button";
+          detailsButton.className = "details-button";
+          detailsButton.textContent = "View More";
+          detailsButton.setAttribute(
+            "aria-label",
+            `View more details for ${displayValue(booking.requester_name)}`,
+          );
+          detailsButton.addEventListener("click", () => {
+            showBookingDetails(booking);
+          });
+          detailsCell.append(detailsButton);
+          row.append(detailsCell);
+
           if (isAdmin) {
             const actionsCell = document.createElement("td");
             actionsCell.className = "actions-cell";
+            actionsCell.dataset.label = "Actions";
             if (normalizedStatus === "pending") {
               const rowActions = document.createElement("span");
               rowActions.className = "row-actions";
@@ -1062,7 +1438,7 @@
                 button.textContent = nextStatus === "approved" ? "Approve" : "Reject";
                 button.setAttribute(
                   "aria-label",
-                  `${button.textContent} booking ${displayValue(booking.id)}`,
+                  `${button.textContent} booking`,
                 );
                 button.addEventListener("click", () => {
                   updateBookingStatus(booking, nextStatus, button);
@@ -1208,6 +1584,10 @@
             renderBookings();
           }
         });
+      });
+
+      document.querySelector("#close-booking-details").addEventListener("click", () => {
+        detailsDialog.close();
       });
 
       refreshButton.addEventListener("click", loadBookings);
