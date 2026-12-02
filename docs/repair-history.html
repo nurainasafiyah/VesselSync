@@ -888,6 +888,31 @@
         background: #fbf5f5;
       }
 
+      .delete-button {
+        display: inline-flex;
+        min-height: 29px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 11px;
+        border: 1px solid #efd6d6;
+        border-radius: 6px;
+        background: #fff;
+        color: #a33a3a;
+        cursor: pointer;
+        font-size: 9px;
+        font-weight: 600;
+      }
+
+      .delete-button:hover {
+        border-color: #a33a3a;
+        background: #fff7f7;
+      }
+
+      .delete-button:disabled {
+        cursor: wait;
+        opacity: 0.6;
+      }
+
       .repair-history-page .welcome,
       .repair-history-page .metrics-grid,
       .repair-history-page .quick-actions-section,
@@ -1509,10 +1534,11 @@
                     <th scope="col">Repair Job/Fault</th>
                     <th scope="col">Status</th>
                     <th scope="col">Date</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody id="repair-table-body">
-                  <tr class="empty-row"><td class="history-empty" colspan="5">Loading repair history...</td></tr>
+                  <tr class="empty-row"><td class="history-empty" colspan="6">Loading repair history...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1710,6 +1736,7 @@
     <script src="supabase-client.js"></script>
     <script>
       let vessels = [];
+      let isAdmin = false;
       const vesselTableBody = document.querySelector("#vessel-table-body");
       const registrationSearch = document.querySelector("#registration-search");
       const clearSearch = document.querySelector("#clear-search");
@@ -2018,7 +2045,7 @@
         if (matchingRecords.length === 0) {
           repairTableBody.innerHTML = `
             <tr class="empty-row">
-              <td class="history-empty" colspan="5">
+              <td class="history-empty" colspan="6">
                 ${repairRecords.length === 0
                   ? "No repair records found."
                   : "No repair records match your search and filters."}
@@ -2059,6 +2086,11 @@
                 </td>
                 <td><span class="repair-status" data-status="${escapeHistoryHtml(status.toLocaleLowerCase())}">${escapeHistoryHtml(status)}</span></td>
                 <td>${escapeHistoryHtml(formatRepairDate(repair.repair_date))}</td>
+                <td>
+                  ${isAdmin
+                    ? `<button class="delete-button" type="button" data-delete-repair="${escapeHistoryHtml(repair.id)}" aria-label="Delete repair record for ${escapeHistoryHtml(repair.vessel_name || "this vessel")}">Delete</button>`
+                    : ""}
+                </td>
               </tr>`;
           }).join("");
         }
@@ -2071,7 +2103,7 @@
       function renderRepairError() {
         repairTableBody.innerHTML = `
           <tr class="empty-row">
-            <td class="history-empty" colspan="5">Repair history could not be loaded. Please refresh the page and try again.</td>
+            <td class="history-empty" colspan="6">Repair history could not be loaded. Please refresh the page and try again.</td>
           </tr>`;
         historyResults.textContent = "The repair history is unavailable.";
         repairCount.textContent = "No records available";
@@ -2082,7 +2114,7 @@
           const [repairs, vessels] = await Promise.all([
             fetchAllRows((start, end) => supabaseClient
               .from("repairs")
-              .select("vessel_id, repair_title, repair_description, status, repair_date, line_items, subtotal, estimated_total")
+              .select("id, vessel_id, repair_title, repair_description, status, repair_date, line_items, subtotal, estimated_total")
               .order("repair_date", { ascending: false })
               .order("id", { ascending: true })
               .range(start, end)),
@@ -2103,6 +2135,8 @@
             };
           });
 
+          const selectedStatus = statusFilter.value;
+          statusFilter.replaceChildren(new Option("All Statuses", "all"));
           const statuses = [...new Set(
             repairRecords.map((repair) => String(repair.status || "").trim()).filter(Boolean),
           )].sort((a, b) => a.localeCompare(b));
@@ -2112,6 +2146,7 @@
             option.textContent = status;
             statusFilter.append(option);
           });
+          statusFilter.value = statuses.includes(selectedStatus) ? selectedStatus : "all";
 
           renderRepairHistory();
         } catch (error) {
@@ -2120,12 +2155,53 @@
         }
       }
 
+      async function deleteRepair(button) {
+        if (!isAdmin || button.disabled) return;
+
+        const repairId = button.dataset.deleteRepair;
+        const repair = repairRecords.find((record) => String(record.id) === repairId);
+        if (!repairId || !repair) return;
+        if (!window.confirm(`Delete this repair record for ${repair.vessel_name}? This action cannot be undone.`)) return;
+
+        button.disabled = true;
+        button.setAttribute("aria-busy", "true");
+        try {
+          const { data, error } = await supabaseClient
+            .from("repairs")
+            .delete()
+            .eq("id", repairId)
+            .select("id")
+            .maybeSingle();
+
+          if (error) throw error;
+          if (!data) {
+            showToast("The repair record was not deleted; it may already be unavailable.");
+            return;
+          }
+
+          showToast("Repair record deleted successfully.");
+          await loadRepairHistory();
+        } catch (error) {
+          console.error("Unable to delete repair record.", error);
+          showToast("The repair record could not be deleted. Please try again.");
+        } finally {
+          button.disabled = false;
+          button.removeAttribute("aria-busy");
+        }
+      }
+
+      repairTableBody.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-delete-repair]");
+        if (button) deleteRepair(button);
+      });
+
       repairSearch.addEventListener("input", renderRepairHistory);
       issueFilter.addEventListener("change", renderRepairHistory);
       statusFilter.addEventListener("change", renderRepairHistory);
       initializeLogoutButtons();
       initializeProtectedPage().then((authenticatedProfile) => {
         if (authenticatedProfile) {
+          isAdmin = authenticatedProfile.profile.role === "admin";
           loadRepairHistory();
         }
       });
