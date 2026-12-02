@@ -225,6 +225,16 @@
         display: none;
       }
 
+      .form-error {
+        padding: 12px;
+        border: 1px solid #f1c4c7;
+        border-radius: 7px;
+        background: #fff5f5;
+        color: var(--error);
+        font-size: 11px;
+        line-height: 1.55;
+      }
+
       .submit-button {
         display: inline-flex;
         width: 100%;
@@ -256,6 +266,12 @@
 
       .submit-button:active {
         transform: translateY(0);
+      }
+
+      .submit-button:disabled {
+        cursor: wait;
+        opacity: 0.7;
+        transform: none;
       }
 
       .submit-button svg {
@@ -381,6 +397,46 @@
 
         <form class="booking-form" id="booking-form" novalidate>
           <div class="field">
+            <label for="requester-name">
+              Requester Name <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="requester-name"
+              name="requesterName"
+              type="text"
+              autocomplete="name"
+              required
+              aria-describedby="requester-name-error"
+            />
+            <span class="field-error" id="requester-name-error"></span>
+          </div>
+
+          <div class="field">
+            <label for="requester-email">
+              Email Address <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="requester-email"
+              name="requesterEmail"
+              type="email"
+              autocomplete="email"
+              required
+              aria-describedby="requester-email-error"
+            />
+            <span class="field-error" id="requester-email-error"></span>
+          </div>
+
+          <div class="field">
+            <label for="requester-phone">Phone Number <span>(optional)</span></label>
+            <input
+              id="requester-phone"
+              name="requesterPhone"
+              type="tel"
+              autocomplete="tel"
+            />
+          </div>
+
+          <div class="field">
             <label for="registration">
               Vessel Registration Number <span class="required-mark" aria-hidden="true">*</span>
             </label>
@@ -456,6 +512,8 @@
             <span class="field-error" id="issue-description-error"></span>
           </div>
 
+          <div class="form-error" id="form-error" role="alert" aria-live="assertive" tabindex="-1" hidden></div>
+
           <button class="submit-button" type="submit">
             Submit Service Request
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -521,12 +579,33 @@
       </section>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
     <script>
       const bookingForm = document.querySelector("#booking-form");
       const preferredDate = document.querySelector("#preferred-date");
       const successMessage = document.querySelector("#success-message");
       const privacyNote = document.querySelector("#privacy-note");
+      const formError = document.querySelector("#form-error");
+      const submitButton = bookingForm.querySelector('button[type="submit"]');
+      const requesterPhoneInput = document.querySelector("#requester-phone");
+      let isSubmitting = false;
       const requiredFields = [
+        {
+          input: document.querySelector("#requester-name"),
+          error: document.querySelector("#requester-name-error"),
+          message: "This field is required",
+          isValid: (input) => input.value.trim().length > 0,
+        },
+        {
+          input: document.querySelector("#requester-email"),
+          error: document.querySelector("#requester-email-error"),
+          message: (input) => input.value.trim()
+            ? "Enter a valid email address"
+            : "This field is required",
+          isValid: (input) =>
+            input.value.trim().length > 0 && input.validity.valid,
+        },
         {
           input: document.querySelector("#registration"),
           error: document.querySelector("#registration-error"),
@@ -582,6 +661,12 @@
         return valid;
       }
 
+      function showFormError(message) {
+        formError.textContent = message;
+        formError.hidden = false;
+        formError.focus();
+      }
+
       requiredFields.forEach((field) => {
         const eventName = field.input.tagName === "SELECT" ? "change" : "input";
         field.input.addEventListener(eventName, () => {
@@ -598,8 +683,13 @@
         }
       });
 
-      bookingForm.addEventListener("submit", (event) => {
+      bookingForm.addEventListener("submit", async (event) => {
         event.preventDefault();
+        if (isSubmitting) {
+          return;
+        }
+
+        formError.hidden = true;
         bookingForm.dataset.submitted = "true";
         const invalidFields = requiredFields.filter(
           (field) => !validateField(field),
@@ -610,10 +700,48 @@
           return;
         }
 
-        bookingForm.hidden = true;
-        privacyNote.hidden = true;
-        successMessage.hidden = false;
-        successMessage.focus();
+        isSubmitting = true;
+        submitButton.disabled = true;
+        submitButton.setAttribute("aria-busy", "true");
+
+        const booking = {
+          requester_name: document.querySelector("#requester-name").value.trim(),
+          requester_email: document.querySelector("#requester-email").value.trim(),
+          ...(requesterPhoneInput.value.trim()
+            ? { requester_phone: requesterPhoneInput.value.trim() }
+            : {}),
+          vessel_registration_number: document.querySelector("#registration").value.trim(),
+          service_type: document.querySelector("#service").value,
+          preferred_date: preferredDate.value,
+          preferred_time: document.querySelector("#preferred-time").value,
+          description: document.querySelector("#issue-description").value.trim(),
+        };
+
+        try {
+          const { error } = await supabaseClient.from("bookings").insert(booking);
+
+          if (error) {
+            console.error("Unable to submit booking request.", error);
+            showFormError(
+              "Your request could not be submitted. Please try again. If the problem continues, contact OBM Technic.",
+            );
+            return;
+          }
+
+          bookingForm.hidden = true;
+          privacyNote.hidden = true;
+          successMessage.hidden = false;
+          successMessage.focus();
+        } catch (error) {
+          console.error("Unable to reach the booking service.", error);
+          showFormError(
+            "We couldn't reach the booking service. Check your connection and try again.",
+          );
+        } finally {
+          isSubmitting = false;
+          submitButton.disabled = false;
+          submitButton.removeAttribute("aria-busy");
+        }
       });
     </script>
   </body>
