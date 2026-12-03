@@ -906,6 +906,37 @@
         background: #fbf5f5;
       }
 
+      .row-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .delete-button {
+        display: inline-flex;
+        min-height: 29px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 11px;
+        border: 1px solid #efd6d6;
+        border-radius: 6px;
+        background: #fff;
+        color: #a33a3a;
+        cursor: pointer;
+        font-size: 9px;
+        font-weight: 600;
+      }
+
+      .delete-button:hover {
+        border-color: #a33a3a;
+        background: #fff7f7;
+      }
+
+      .delete-button:disabled {
+        cursor: wait;
+        opacity: 0.6;
+      }
+
       .empty-row td {
         height: 150px;
         text-align: center;
@@ -1608,6 +1639,7 @@
     <script src="supabase-client.js"></script>
     <script>
       let vessels = [];
+      let isAdmin = false;
       const vesselTableBody = document.querySelector("#vessel-table-body");
       const registrationSearch = document.querySelector("#registration-search");
       const ownerFilter = document.querySelector("#owner-filter");
@@ -1726,7 +1758,14 @@
                 <td>${escapeHtml(vessel.owner)}</td>
                 <td><span class="status-pill ${statusClass}">${escapeHtml(vessel.status)}</span></td>
                 <td>${escapeHtml(vessel.updated)}</td>
-                <td><a class="view-button" href="${escapeHtml(profileUrl.href)}">View</a></td>
+                <td>
+                  <div class="row-actions">
+                    <a class="view-button" href="${escapeHtml(profileUrl.href)}">View</a>
+                    ${isAdmin
+                      ? `<button class="delete-button" type="button" data-delete-vessel="${escapeHtml(vessel.id)}" aria-label="Delete ${escapeHtml(vessel.name)}">Delete</button>`
+                      : ""}
+                  </div>
+                </td>
               </tr>`;
           }).join("");
         }
@@ -1871,6 +1910,47 @@
         }, 3300);
       }
 
+      async function deleteVessel(button) {
+        if (!isAdmin || button.disabled) return;
+
+        const vesselId = button.dataset.deleteVessel;
+        const vessel = vessels.find((record) => String(record.id) === vesselId);
+        if (!vesselId || !vessel) return;
+        if (!window.confirm(`Delete ${vessel.name}? This action cannot be undone.`)) return;
+
+        button.disabled = true;
+        button.setAttribute("aria-busy", "true");
+        try {
+          const { data, error } = await supabaseClient
+            .from("vessels")
+            .delete()
+            .eq("id", vesselId)
+            .select("id")
+            .maybeSingle();
+
+          if (error) throw error;
+          if (!data) {
+            showToast("The vessel was not deleted; it may already be unavailable.");
+            return;
+          }
+
+          showToast("Vessel deleted successfully.");
+          await loadVessels();
+          await loadRecurringIssueCount();
+        } catch (error) {
+          console.error("Unable to delete vessel.", error);
+          showToast("The vessel could not be deleted. Please try again.");
+        } finally {
+          button.disabled = false;
+          button.removeAttribute("aria-busy");
+        }
+      }
+
+      vesselTableBody.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-delete-vessel]");
+        if (button) deleteVessel(button);
+      });
+
       registrationSearch.addEventListener("input", renderVessels);
       ownerFilter.addEventListener("change", renderVessels);
       vesselTypeFilter.addEventListener("change", renderVessels);
@@ -1929,6 +2009,7 @@
       initializeLogoutButtons();
       initializeProtectedPage().then((authenticatedProfile) => {
         if (authenticatedProfile) {
+          isAdmin = authenticatedProfile.profile.role === "admin";
           loadVessels();
           loadRecurringIssueCount().catch((error) => {
             console.error("Unexpected error loading the recurring-issue summary.", error);

@@ -34,7 +34,6 @@
       }
 
       body {
-        min-width: 1150px;
         min-height: 100vh;
         margin: 0;
         background: var(--canvas);
@@ -390,13 +389,56 @@
         color: #9099a3;
       }
 
+      .table-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+
+      .status-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+
+      .filter-button,
+      .refresh-button {
+        min-height: 32px;
+        padding: 0 11px;
+        border: 1px solid #e5e8ec;
+        border-radius: 7px;
+        background: #fff;
+        color: #64707c;
+        font: inherit;
+        font-size: 10px;
+        cursor: pointer;
+      }
+
+      .filter-button[aria-pressed="true"] {
+        border-color: #7d2538;
+        background: #7d2538;
+        color: #fff;
+      }
+
+      .refresh-button:hover:not(:disabled),
+      .filter-button:hover:not([aria-pressed="true"]) {
+        background: #f7f8fa;
+      }
+
+      .refresh-button:disabled {
+        cursor: wait;
+        opacity: 0.65;
+      }
+
       .table-scroll {
         overflow-x: auto;
       }
 
       .booking-table {
         width: 100%;
-        min-width: 1060px;
+        min-width: 900px;
         border-collapse: collapse;
         text-align: left;
         white-space: nowrap;
@@ -412,7 +454,7 @@
       }
 
       .booking-table td {
-        height: 72px;
+        height: 64px;
         padding: 0 16px;
         border-top: 1px solid #eff0f2;
         color: #616d79;
@@ -491,6 +533,32 @@
       .time-cell {
         color: #626d78 !important;
         font-variant-numeric: tabular-nums;
+      }
+
+      .description-cell {
+        max-width: 280px;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      .table-state-cell {
+        height: 110px !important;
+        color: #79838e !important;
+        text-align: center;
+        white-space: normal;
+      }
+
+      .error-message {
+        margin: 0;
+        padding: 12px 16px;
+        border-bottom: 1px solid #f2d5d5;
+        background: #fff7f7;
+        color: #9b3030;
+        font-size: 11px;
+      }
+
+      .error-message[hidden] {
+        display: none;
       }
 
       .status-badge {
@@ -588,6 +656,131 @@
         opacity: 0.47;
       }
 
+      .details-button {
+        min-height: 30px;
+        padding: 0 11px;
+        border: 1px solid #e4d7d9;
+        border-radius: 6px;
+        background: #fff;
+        color: var(--maroon);
+        font-size: 10px;
+        font-weight: 620;
+        cursor: pointer;
+      }
+
+      .details-button:hover {
+        border-color: #c99da2;
+        background: #fbf6f6;
+      }
+
+      .booking-dialog {
+        width: min(640px, calc(100% - 32px));
+        max-height: min(88vh, 760px);
+        padding: 0;
+        overflow: auto;
+        border: 1px solid #e6e8ec;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 20px 70px rgb(25 33 43 / 22%);
+        color: #202630;
+      }
+
+      .booking-dialog::backdrop {
+        background: rgb(25 33 43 / 48%);
+        backdrop-filter: blur(2px);
+      }
+
+      .dialog-content {
+        padding: 25px;
+      }
+
+      .dialog-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 22px;
+      }
+
+      .dialog-eyebrow {
+        margin: 0 0 6px;
+        color: var(--maroon);
+        font-size: 9px;
+        font-weight: 690;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .dialog-header h2 {
+        margin: 0;
+        color: #28323d;
+        font-size: 20px;
+        font-weight: 650;
+        letter-spacing: -0.035em;
+      }
+
+      .dialog-close {
+        min-height: 32px;
+        padding: 0 11px;
+        border: 1px solid #e5e8ec;
+        border-radius: 6px;
+        background: #fff;
+        color: #65707c;
+        font-size: 10px;
+        cursor: pointer;
+      }
+
+      .dialog-close:hover {
+        background: #f7f8fa;
+      }
+
+      .detail-section + .detail-section {
+        margin-top: 17px;
+      }
+
+      .detail-section h3 {
+        margin: 0 0 10px;
+        color: #56616d;
+        font-size: 11px;
+        font-weight: 650;
+      }
+
+      .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1px;
+        overflow: hidden;
+        border: 1px solid #eceef1;
+        border-radius: 8px;
+        background: #eceef1;
+      }
+
+      .detail-field {
+        min-width: 0;
+        padding: 11px 12px;
+        background: #fff;
+      }
+
+      .detail-field.is-wide {
+        grid-column: 1 / -1;
+      }
+
+      .detail-label {
+        display: block;
+        margin-bottom: 5px;
+        color: #929aa4;
+        font-size: 9px;
+        font-weight: 600;
+      }
+
+      .detail-value {
+        display: block;
+        overflow-wrap: anywhere;
+        color: #39434f;
+        font-size: 11px;
+        line-height: 1.55;
+      }
+
       .table-footer {
         display: flex;
         min-height: 47px;
@@ -659,6 +852,171 @@
         flex: 0 0 auto;
       }
 
+      @media (max-width: 900px) {
+        .sidebar {
+          position: static;
+          width: auto;
+          border-right: 0;
+          border-bottom: 1px solid #e9ebef;
+        }
+
+        .brand-lockup {
+          padding: 16px 18px;
+        }
+
+        .nav-label,
+        .workspace-card {
+          display: none;
+        }
+
+        .primary-nav {
+          display: flex;
+          gap: 4px;
+          overflow-x: auto;
+          padding: 0 12px 10px;
+        }
+
+        .nav-item {
+          flex: 0 0 auto;
+        }
+
+        .sidebar-bottom {
+          display: flex;
+          justify-content: flex-end;
+          padding: 0 12px 9px;
+        }
+
+        .main-area {
+          margin-left: 0;
+        }
+
+        .main-content {
+          padding: 28px;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .table-toolbar {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .table-controls {
+          width: 100%;
+          justify-content: space-between;
+        }
+
+        .table-scroll {
+          overflow: visible;
+        }
+
+        .booking-table {
+          display: block;
+          min-width: 0;
+          white-space: normal;
+        }
+
+        .booking-table thead {
+          display: none;
+        }
+
+        .booking-table tbody {
+          display: grid;
+          gap: 10px;
+          padding: 12px;
+        }
+
+        .booking-table tbody tr {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          overflow: hidden;
+          border: 1px solid #e8eaee;
+          border-radius: 8px;
+          background: #fff;
+        }
+
+        .booking-table tbody tr:hover {
+          background: #fff;
+        }
+
+        .booking-table td {
+          display: block;
+          height: auto;
+          min-width: 0;
+          padding: 10px 12px;
+          border: 0;
+          color: #434e59;
+          overflow-wrap: anywhere;
+          white-space: normal;
+        }
+
+        .booking-table td::before {
+          display: block;
+          margin-bottom: 5px;
+          color: #929aa4;
+          content: attr(data-label);
+          font-size: 9px;
+          font-weight: 600;
+        }
+
+        .booking-table td.details-cell,
+        .booking-table td.actions-cell {
+          grid-column: 1 / -1;
+          border-top: 1px solid #eff0f2;
+        }
+
+        .booking-table td.actions-cell {
+          text-align: left;
+        }
+
+        .booking-table td.table-state-cell {
+          grid-column: 1 / -1;
+          padding: 28px 12px;
+          text-align: center;
+        }
+
+        .booking-table td.table-state-cell::before {
+          display: none;
+        }
+      }
+
+      @media (max-width: 540px) {
+        .main-content {
+          padding: 19px 14px;
+        }
+
+        .page-header {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 14px;
+          margin: 25px 0 20px;
+        }
+
+        h1 {
+          font-size: 26px;
+        }
+
+        .table-toolbar {
+          padding: 14px;
+        }
+
+        .table-controls {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .table-footer {
+          align-items: flex-start;
+          flex-direction: column;
+          justify-content: center;
+          padding: 10px 14px;
+        }
+
+        .dialog-content {
+          padding: 19px 15px;
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -719,7 +1077,7 @@
             <path d="M6.5 2.8v3M13.5 2.8v3M3.2 8h13.6M6.4 11h2.2M11.4 11h2.2M6.4 14h2.2" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
           </svg>
           Bookings
-          <span class="nav-count" id="sidebar-pending-count">3</span>
+          <span class="nav-count" id="sidebar-pending-count">0</span>
         </a>
           <button class="nav-item" type="button" data-section="Maintenance">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -757,7 +1115,7 @@
           <span class="workspace-name">OBM Technic</span>
           <span class="workspace-status">Workspace active</span>
         </div>
-        <a class="logout-link" href="index.html">
+        <a class="logout-link" href="index.html" data-logout>
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <path d="M8.1 4H4.4a1.4 1.4 0 0 0-1.4 1.4v9.2A1.4 1.4 0 0 0 4.4 16h3.7M12.2 6.2l3.8 3.8-3.8 3.8M7.1 10h8.7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
           </svg>
@@ -783,7 +1141,7 @@
             <p class="eyebrow">Service management</p>
             <h1>Booking Requests</h1>
             <p class="page-subtitle">
-              Review and approve incoming service requests from vessel owners.
+              Review incoming service requests from vessel owners.
             </p>
           </div>
           <div class="header-date">
@@ -800,248 +1158,452 @@
             <div class="table-title">
               <h2 id="requests-heading">
                 Incoming service requests
-                <span class="request-count" id="request-count">3</span>
+                <span class="request-count" id="request-count">0</span>
               </h2>
-              <p>Review the requested service and respond to each vessel owner.</p>
+              <p>View booking details and current status.</p>
             </div>
-            <span class="toolbar-label">
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M10 2.8v1.1M10 16.1v1.1M17.2 10h-1.1M3.9 10H2.8M15.1 4.9l-.8.8M5.7 14.3l-.8.8M15.1 15.1l-.8-.8M5.7 5.7l-.8-.8" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
-                <circle cx="10" cy="10" r="5.6" stroke="currentColor" stroke-width="1.4" />
-                <circle cx="10" cy="10" r="2.1" stroke="currentColor" stroke-width="1.3" />
-              </svg>
-              Updated just now
-            </span>
+            <div class="table-controls">
+              <div class="status-filters" role="group" aria-label="Filter bookings by status">
+                <button class="filter-button" type="button" data-status-filter="all" aria-pressed="false">All</button>
+                <button class="filter-button" type="button" data-status-filter="pending" aria-pressed="true">Pending</button>
+                <button class="filter-button" type="button" data-status-filter="approved" aria-pressed="false">Approved</button>
+                <button class="filter-button" type="button" data-status-filter="rejected" aria-pressed="false">Rejected</button>
+              </div>
+              <button class="refresh-button" id="refresh-bookings" type="button">Refresh</button>
+            </div>
           </div>
+
+          <p class="error-message" id="booking-error" role="alert" hidden></p>
 
           <div class="table-scroll">
             <table class="booking-table">
               <thead>
                 <tr>
-                  <th scope="col">Vessel Name</th>
-                  <th scope="col">Registration Number</th>
-                  <th scope="col">Service Requested</th>
-                  <th scope="col">Date Requested</th>
-                  <th scope="col">Time</th>
+                  <th scope="col">Requester</th>
+                  <th scope="col">Vessel Registration</th>
+                  <th scope="col">Service Type</th>
+                  <th scope="col">Preferred Date</th>
+                  <th scope="col">Preferred Time</th>
                   <th scope="col">Status</th>
-                  <th scope="col" class="actions-cell">Actions</th>
+                  <th scope="col">Details</th>
+                  <th scope="col" id="booking-actions-heading" class="actions-cell" hidden>Actions</th>
                 </tr>
               </thead>
-              <tbody id="booking-requests">
-                <tr data-booking-row>
-                  <td>
-                    <div class="vessel-cell">
-                      <span class="vessel-icon" aria-hidden="true">
-                        <svg viewBox="0 0 20 20" fill="none">
-                          <path d="m2.8 11 1.7-5.8h11l1.7 5.8-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
-                          <path d="M6.7 5.2V3.5h6.6v1.7M4.2 9.3h11.6" stroke="currentColor" stroke-linecap="round" stroke-width="1.35" />
-                        </svg>
-                      </span>
-                      <span>
-                        <span class="vessel-name">OBM Pioneer</span>
-                        <span class="vessel-owner">Vessel owner</span>
-                      </span>
-                    </div>
-                  </td>
-                  <td class="registration-number">OBM-2024-001</td>
-                  <td>
-                    <span class="service-name">
-                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                        <path d="M11.5 3.2a4.2 4.2 0 0 0-5.3 5.3l-3.1 3.1a1.8 1.8 0 0 0 2.5 2.5l3.1-3.1a4.2 4.2 0 0 0 5.3-5.3L11.6 8l-2.2-2.2 2.1-2.6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" />
-                      </svg>
-                      Engine Repair
-                    </span>
-                  </td>
-                  <td class="date-cell">15 Nov 2026</td>
-                  <td class="time-cell">9:00 AM</td>
-                  <td><span class="status-badge status-pending" data-status>Pending</span></td>
-                  <td class="actions-cell">
-                    <span class="row-actions">
-                      <button class="action-button approve-button" type="button" data-action="approve" aria-label="Approve booking for OBM Pioneer">
-                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <path d="m3.3 8.2 2.7 2.6 6.7-6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
-                        </svg>
-                        Approve
-                      </button>
-                      <button class="action-button reject-button" type="button" data-action="reject" aria-label="Reject booking for OBM Pioneer">Reject</button>
-                    </span>
-                  </td>
-                </tr>
-
-                <tr data-booking-row>
-                  <td>
-                    <div class="vessel-cell">
-                      <span class="vessel-icon" aria-hidden="true">
-                        <svg viewBox="0 0 20 20" fill="none">
-                          <path d="m2.8 11 1.7-5.8h11l1.7 5.8-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
-                          <path d="M6.7 5.2V3.5h6.6v1.7M4.2 9.3h11.6" stroke="currentColor" stroke-linecap="round" stroke-width="1.35" />
-                        </svg>
-                      </span>
-                      <span>
-                        <span class="vessel-name">OBM Explorer</span>
-                        <span class="vessel-owner">Vessel owner</span>
-                      </span>
-                    </div>
-                  </td>
-                  <td class="registration-number">OBM-2023-042</td>
-                  <td>
-                    <span class="service-name">
-                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                        <path d="M10 2.8 4 5.1v4.2c0 3.1 2 5.6 6 7.9 4-2.3 6-4.8 6-7.9V5.1l-6-2.3Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
-                        <path d="m7.4 9.8 1.7 1.7 3.6-3.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" />
-                      </svg>
-                      Safety Check
-                    </span>
-                  </td>
-                  <td class="date-cell">16 Nov 2026</td>
-                  <td class="time-cell">11:00 AM</td>
-                  <td><span class="status-badge status-pending" data-status>Pending</span></td>
-                  <td class="actions-cell">
-                    <span class="row-actions">
-                      <button class="action-button approve-button" type="button" data-action="approve" aria-label="Approve booking for OBM Explorer">
-                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <path d="m3.3 8.2 2.7 2.6 6.7-6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
-                        </svg>
-                        Approve
-                      </button>
-                      <button class="action-button reject-button" type="button" data-action="reject" aria-label="Reject booking for OBM Explorer">Reject</button>
-                    </span>
-                  </td>
-                </tr>
-
-                <tr data-booking-row>
-                  <td>
-                    <div class="vessel-cell">
-                      <span class="vessel-icon" aria-hidden="true">
-                        <svg viewBox="0 0 20 20" fill="none">
-                          <path d="m2.8 11 1.7-5.8h11l1.7 5.8-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
-                          <path d="M6.7 5.2V3.5h6.6v1.7M4.2 9.3h11.6" stroke="currentColor" stroke-linecap="round" stroke-width="1.35" />
-                        </svg>
-                      </span>
-                      <span>
-                        <span class="vessel-name">Sea Star</span>
-                        <span class="vessel-owner">Vessel owner</span>
-                      </span>
-                    </div>
-                  </td>
-                  <td class="registration-number">SS-2022-009</td>
-                  <td>
-                    <span class="service-name">
-                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                        <path d="m2.8 11 1.7-5.8h11l1.7 5.8-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" />
-                        <path d="M6.7 5.2V3.5h6.6v1.7M4.2 9.3h11.6M3.4 16.2c1.2-.8 2.3-.8 3.4 0s2.3.8 3.4 0 2.3-.8 3.4 0 2.3.8 3.4 0" stroke="currentColor" stroke-linecap="round" stroke-width="1.25" />
-                      </svg>
-                      Hull Inspection
-                    </span>
-                  </td>
-                  <td class="date-cell">17 Nov 2026</td>
-                  <td class="time-cell">2:00 PM</td>
-                  <td><span class="status-badge status-pending" data-status>Pending</span></td>
-                  <td class="actions-cell">
-                    <span class="row-actions">
-                      <button class="action-button approve-button" type="button" data-action="approve" aria-label="Approve booking for Sea Star">
-                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <path d="m3.3 8.2 2.7 2.6 6.7-6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
-                        </svg>
-                        Approve
-                      </button>
-                      <button class="action-button reject-button" type="button" data-action="reject" aria-label="Reject booking for Sea Star">Reject</button>
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
+              <tbody id="booking-requests" aria-live="polite"></tbody>
             </table>
           </div>
 
           <footer class="table-footer">
-            <span>Showing <strong id="visible-count">3</strong> booking requests</span>
-            <span class="footer-live" id="pending-summary">3 requests awaiting review</span>
+            <span>Showing <strong id="visible-count">0</strong> booking requests</span>
+            <span class="footer-live" id="pending-summary">0 requests awaiting review</span>
           </footer>
         </section>
       </div>
     </main>
 
-    <div class="toast" id="toast" role="status" aria-live="polite" hidden>
-      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-        <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.4" />
-        <path d="m6.8 10.2 2.1 2.1 4.4-4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
-      </svg>
-      <span id="toast-message"></span>
-    </div>
+    <dialog class="booking-dialog" id="booking-details-dialog" aria-labelledby="booking-details-title">
+      <div class="dialog-content">
+        <header class="dialog-header">
+          <div>
+            <p class="dialog-eyebrow">Booking details</p>
+            <h2 id="booking-details-title">Request information</h2>
+          </div>
+          <button class="dialog-close" id="close-booking-details" type="button">Close</button>
+        </header>
+        <div id="booking-details-content"></div>
+      </div>
+    </dialog>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
     <script>
-      const requestRows = [...document.querySelectorAll("[data-booking-row]")];
-      const toast = document.querySelector("#toast");
-      const toastMessage = document.querySelector("#toast-message");
-      let toastTimers = [];
+      const BOOKINGS_PAGE_SIZE = 1000;
+      const BOOKING_COLUMNS = [
+        "id",
+        "requester_name",
+        "requester_email",
+        "requester_phone",
+        "vessel_registration_number",
+        "service_type",
+        "preferred_date",
+        "preferred_time",
+        "description",
+        "status",
+        "created_at",
+      ].join(",");
+      const bookingTableBody = document.querySelector("#booking-requests");
+      const bookingError = document.querySelector("#booking-error");
+      const refreshButton = document.querySelector("#refresh-bookings");
+      const refreshButtonLabel = refreshButton.textContent;
+      const actionsHeading = document.querySelector("#booking-actions-heading");
+      const detailsDialog = document.querySelector("#booking-details-dialog");
+      const detailsContent = document.querySelector("#booking-details-content");
+      const filterButtons = [
+        ...document.querySelectorAll("[data-status-filter]"),
+      ];
+      let bookings = [];
+      let activeFilter = "pending";
+      let hasLoadedBookings = false;
+      let isAdmin = false;
+      let authenticatedUserId = null;
+      const processingBookingIds = new Set();
 
       document.querySelector("#today-label").textContent = new Intl.DateTimeFormat(
         "en",
         { weekday: "short", day: "numeric", month: "short", year: "numeric" },
       ).format(new Date());
 
-      function updatePendingCounts() {
-        const pending = requestRows.filter(
-          (row) => row.querySelector("[data-status]").textContent === "Pending",
+      function formatDate(value, dateOnly = false) {
+        if (!value) {
+          return "—";
+        }
+
+        const date = new Date(
+          dateOnly && /^\d{4}-\d{2}-\d{2}$/.test(value)
+            ? `${value}T00:00:00`
+            : value,
+        );
+        if (Number.isNaN(date.getTime())) {
+          return String(value);
+        }
+
+        return new Intl.DateTimeFormat("en", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          ...(dateOnly ? {} : { hour: "numeric", minute: "2-digit" }),
+        }).format(date);
+      }
+
+      function displayValue(value) {
+        return value === null || value === undefined || value === ""
+          ? "—"
+          : String(value);
+      }
+
+      function createCell(value, className = "", label = "") {
+        const cell = document.createElement("td");
+        if (className) {
+          cell.className = className;
+        }
+        if (label) {
+          cell.dataset.label = label;
+        }
+        cell.textContent = displayValue(value);
+        return cell;
+      }
+
+      function appendDetailField(grid, label, value, isWide = false) {
+        const field = document.createElement("div");
+        field.className = isWide ? "detail-field is-wide" : "detail-field";
+        const fieldLabel = document.createElement("span");
+        fieldLabel.className = "detail-label";
+        fieldLabel.textContent = label;
+        const fieldValue = document.createElement("span");
+        fieldValue.className = "detail-value";
+        fieldValue.textContent = displayValue(value);
+        field.append(fieldLabel, fieldValue);
+        grid.append(field);
+      }
+
+      function appendDetailSection(title, fields) {
+        const section = document.createElement("section");
+        section.className = "detail-section";
+        const heading = document.createElement("h3");
+        heading.textContent = title;
+        const grid = document.createElement("div");
+        grid.className = "detail-grid";
+        fields.forEach(([label, value, isWide]) => {
+          appendDetailField(grid, label, value, isWide);
+        });
+        section.append(heading, grid);
+        detailsContent.append(section);
+      }
+
+      function showBookingDetails(booking) {
+        detailsContent.replaceChildren();
+        appendDetailSection("Requester Information", [
+          ["Requester name", booking.requester_name],
+          ["Requester email", booking.requester_email],
+          ["Requester phone", booking.requester_phone],
+        ]);
+        appendDetailSection("Vessel & Service Details", [
+          ["Vessel registration number", booking.vessel_registration_number],
+          ["Service type", booking.service_type],
+          ["Preferred date", formatDate(booking.preferred_date, true)],
+          ["Preferred time", booking.preferred_time],
+          ["Full issue description", booking.description, true],
+        ]);
+        appendDetailSection("Booking Information", [
+          ["Booking Reference", booking.id, true],
+          ["Booking status", booking.status],
+          ["Submission date", formatDate(booking.created_at)],
+        ]);
+        detailsDialog.showModal();
+      }
+
+      function showTableState(message) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.className = "table-state-cell";
+        cell.colSpan = isAdmin ? 8 : 7;
+        cell.textContent = message;
+        row.append(cell);
+        bookingTableBody.replaceChildren(row);
+      }
+
+      function renderBookings() {
+        const visibleBookings = activeFilter === "all"
+          ? bookings
+          : bookings.filter(
+            (booking) => String(booking.status || "").toLowerCase() === activeFilter,
+          );
+        const pendingCount = bookings.filter(
+          (booking) => String(booking.status || "").toLowerCase() === "pending",
         ).length;
         document.querySelector("#request-count").textContent =
-          String(requestRows.length);
+          String(bookings.length);
         document.querySelector("#visible-count").textContent =
-          String(requestRows.length);
+          String(visibleBookings.length);
         document.querySelector("#sidebar-pending-count").textContent =
-          String(pending);
-        document.querySelector("#pending-summary").textContent = pending === 1
+          String(pendingCount);
+        document.querySelector("#pending-summary").textContent = pendingCount === 1
           ? "1 request awaiting review"
-          : `${pending} requests awaiting review`;
-      }
+          : `${pendingCount} requests awaiting review`;
 
-      function showToast(message) {
-        toastTimers.forEach((timer) => window.clearTimeout(timer));
-        toastTimers = [];
-        toast.classList.remove("is-hiding");
-        toastMessage.textContent = message;
-        toast.hidden = false;
-        toastTimers.push(window.setTimeout(() => {
-          toast.classList.add("is-hiding");
-        }, 2700));
-        toastTimers.push(window.setTimeout(() => {
-          toast.hidden = true;
-          toast.classList.remove("is-hiding");
-        }, 3000));
-      }
+        if (visibleBookings.length === 0) {
+          showTableState(bookings.length === 0
+            ? "No bookings have been submitted yet."
+            : `No ${activeFilter} bookings found.`);
+          return;
+        }
 
-      requestRows.forEach((row) => {
-        row.querySelectorAll("[data-action]").forEach((button) => {
-          button.addEventListener("click", () => {
-            const status = row.querySelector("[data-status]");
-            const vesselName = row.querySelector(".vessel-name").textContent;
-            const action = button.dataset.action;
+        const rows = visibleBookings.map((booking) => {
+          const row = document.createElement("tr");
+          row.append(
+            createCell(booking.requester_name, "", "Requester"),
+            createCell(
+              booking.vessel_registration_number,
+              "registration-number",
+              "Vessel Registration",
+            ),
+            createCell(booking.service_type, "", "Service Type"),
+            createCell(
+              formatDate(booking.preferred_date, true),
+              "date-cell",
+              "Preferred Date",
+            ),
+            createCell(booking.preferred_time, "time-cell", "Preferred Time"),
+          );
 
-            if (status.textContent !== "Pending") {
-              return;
-            }
+          const status = displayValue(booking.status);
+          const statusCell = document.createElement("td");
+          statusCell.dataset.label = "Status";
+          const statusBadge = document.createElement("span");
+          statusBadge.classList.add("status-badge");
+          const normalizedStatus = String(booking.status || "").toLowerCase();
+          if (["pending", "approved", "rejected"].includes(normalizedStatus)) {
+            statusBadge.classList.add(`status-${normalizedStatus}`);
+          }
+          statusBadge.textContent = status;
+          statusCell.append(statusBadge);
+          row.append(statusCell);
 
-            const isApproved = action === "approve";
-            status.textContent = isApproved ? "Approved" : "Rejected";
-            status.classList.remove("status-pending");
-            status.classList.add(isApproved ? "status-approved" : "status-rejected");
-            row.querySelectorAll("[data-action]").forEach((actionButton) => {
-              actionButton.disabled = true;
-            });
-            row.setAttribute(
-              "aria-label",
-              `${vesselName} booking ${isApproved ? "approved" : "rejected"}`,
-            );
-            updatePendingCounts();
-
-            showToast(isApproved
-              ? "Booking approved. Confirmation email sent to owner."
-              : `Booking rejected for ${vesselName}.`);
+          const detailsCell = document.createElement("td");
+          detailsCell.className = "details-cell";
+          detailsCell.dataset.label = "Details";
+          const detailsButton = document.createElement("button");
+          detailsButton.type = "button";
+          detailsButton.className = "details-button";
+          detailsButton.textContent = "View More";
+          detailsButton.setAttribute(
+            "aria-label",
+            `View more details for ${displayValue(booking.requester_name)}`,
+          );
+          detailsButton.addEventListener("click", () => {
+            showBookingDetails(booking);
           });
+          detailsCell.append(detailsButton);
+          row.append(detailsCell);
+
+          if (isAdmin) {
+            const actionsCell = document.createElement("td");
+            actionsCell.className = "actions-cell";
+            actionsCell.dataset.label = "Actions";
+            if (normalizedStatus === "pending") {
+              const rowActions = document.createElement("span");
+              rowActions.className = "row-actions";
+              ["approved", "rejected"].forEach((nextStatus) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = `action-button ${
+                  nextStatus === "approved" ? "approve-button" : "reject-button"
+                }`;
+                button.textContent = nextStatus === "approved" ? "Approve" : "Reject";
+                button.setAttribute(
+                  "aria-label",
+                  `${button.textContent} booking`,
+                );
+                button.addEventListener("click", () => {
+                  updateBookingStatus(booking, nextStatus, button);
+                });
+                rowActions.append(button);
+              });
+              actionsCell.append(rowActions);
+            }
+            row.append(actionsCell);
+          }
+          return row;
+        });
+        bookingTableBody.replaceChildren(...rows);
+      }
+
+      async function updateBookingStatus(booking, nextStatus, clickedButton) {
+        const bookingId = String(booking.id);
+        if (
+          !isAdmin
+          || !authenticatedUserId
+          || String(booking.status || "").toLowerCase() !== "pending"
+          || processingBookingIds.has(bookingId)
+          || clickedButton.disabled
+        ) {
+          return;
+        }
+
+        const actionButtons = [
+          ...clickedButton.closest(".row-actions").querySelectorAll("button"),
+        ];
+        processingBookingIds.add(bookingId);
+        bookingError.hidden = true;
+        bookingError.textContent = "";
+        actionButtons.forEach((button) => {
+          button.disabled = true;
+          button.setAttribute("aria-busy", "true");
+        });
+
+        try {
+          const { data, error } = await supabaseClient
+            .from("bookings")
+            .update({
+              status: nextStatus,
+              reviewed_by: authenticatedUserId,
+              reviewed_at: new Date().toISOString(),
+            })
+            .eq("id", booking.id)
+            .eq("status", "pending")
+            .select("id")
+            .maybeSingle();
+          if (error) {
+            throw error;
+          }
+          if (!data) {
+            await loadBookings();
+            bookingError.textContent =
+              "This booking is no longer pending. The list has been refreshed.";
+            bookingError.hidden = false;
+            return;
+          }
+
+          await loadBookings();
+        } catch (error) {
+          console.error("Unable to update booking status.", error);
+          bookingError.textContent =
+            `Booking could not be ${nextStatus}. Please try again.`;
+          bookingError.hidden = false;
+        } finally {
+          processingBookingIds.delete(bookingId);
+          actionButtons.forEach((button) => {
+            button.disabled = false;
+            button.removeAttribute("aria-busy");
+          });
+        }
+      }
+
+      async function fetchBookings() {
+        let allBookings = [];
+        let from = 0;
+        while (true) {
+          const { data, error } = await supabaseClient
+            .from("bookings")
+            .select(BOOKING_COLUMNS)
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: true })
+            .range(from, from + BOOKINGS_PAGE_SIZE - 1);
+          if (error) {
+            throw error;
+          }
+
+          const page = data || [];
+          allBookings = allBookings.concat(page);
+          if (page.length < BOOKINGS_PAGE_SIZE) {
+            return allBookings;
+          }
+          from += BOOKINGS_PAGE_SIZE;
+        }
+      }
+
+      async function loadBookings() {
+        refreshButton.disabled = true;
+        refreshButton.setAttribute("aria-busy", "true");
+        refreshButton.textContent = "Refreshing…";
+        bookingTableBody.setAttribute("aria-busy", "true");
+        bookingError.hidden = true;
+        bookingError.textContent = "";
+        if (!hasLoadedBookings) {
+          showTableState("Loading bookings…");
+        }
+
+        try {
+          bookings = await fetchBookings();
+          hasLoadedBookings = true;
+          renderBookings();
+        } catch (error) {
+          console.error("Unable to load booking requests.", error);
+          bookingError.textContent =
+            "Bookings could not be loaded. Check your connection and try again.";
+          bookingError.hidden = false;
+          if (!hasLoadedBookings) {
+            showTableState("Unable to load bookings.");
+          } else {
+            renderBookings();
+          }
+        } finally {
+          refreshButton.disabled = false;
+          refreshButton.removeAttribute("aria-busy");
+          refreshButton.textContent = refreshButtonLabel;
+          bookingTableBody.removeAttribute("aria-busy");
+        }
+      }
+
+      filterButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          activeFilter = button.dataset.statusFilter;
+          filterButtons.forEach((filterButton) => {
+            filterButton.setAttribute(
+              "aria-pressed",
+              String(filterButton === button),
+            );
+          });
+          if (hasLoadedBookings) {
+            renderBookings();
+          }
         });
       });
 
-      updatePendingCounts();
+      document.querySelector("#close-booking-details").addEventListener("click", () => {
+        detailsDialog.close();
+      });
+
+      refreshButton.addEventListener("click", loadBookings);
+      initializeLogoutButtons();
+      initializeProtectedPage().then((authenticatedProfile) => {
+        if (authenticatedProfile) {
+          isAdmin = authenticatedProfile.profile.role === "admin";
+          authenticatedUserId = authenticatedProfile.user.id;
+          actionsHeading.hidden = !isAdmin;
+          loadBookings();
+        }
+      });
     </script>
   </body>
 </html>
