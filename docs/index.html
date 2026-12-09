@@ -418,6 +418,33 @@
         content: "";
       }
 
+      .guest-divider {
+        margin: 20px 0 14px;
+      }
+
+      .guest-booking-link {
+        display: flex;
+        width: 100%;
+        min-height: 47px;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 8px;
+        background: #f8eeee;
+        color: var(--maroon);
+        font-size: 13px;
+        font-weight: 620;
+        text-decoration: none;
+        transition:
+          background 160ms ease,
+          transform 160ms ease;
+      }
+
+      .guest-booking-link:hover {
+        transform: translateY(-1px);
+        background: #f2e3e3;
+      }
+
       .access-help {
         margin: 0;
         color: #78828e;
@@ -791,6 +818,11 @@
               </svg>
             </button>
           </form>
+
+          <div class="access-divider guest-divider" aria-hidden="true">OR</div>
+          <a class="guest-booking-link" href="book-service.html">
+            Book a Service as Guest
+          </a>
 
           <div class="access-divider" aria-hidden="true">ACCESS &amp; PERMISSIONS</div>
           <p class="access-help">
