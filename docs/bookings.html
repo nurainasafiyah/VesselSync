@@ -823,7 +823,7 @@
       .quote-fields {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
+        gap: 20px;
       }
 
       .quote-field {
@@ -888,26 +888,59 @@
 
       .quote-total {
         display: flex;
-        min-height: 68px;
         align-items: center;
         justify-content: space-between;
         gap: 16px;
         margin-top: 20px;
-        padding: 14px 16px;
-        border-radius: 8px;
+        padding-top: 16px;
+        border-top: 1px solid #e5e7eb;
+      }
+
+      .quote-total-label {
+        color: #74808d;
+        font-size: 11px;
+        font-weight: 560;
+      }
+
+      .quote-total output {
+        color: #202630;
+        font-size: 18px;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .quote-dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 20px;
+      }
+
+      .quote-action-button {
+        min-height: 36px;
+        padding: 0 14px;
+        border: 1px solid #dfe3e8;
+        border-radius: 6px;
+        background: #fff;
+        color: #59636f;
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 620;
+      }
+
+      .quote-action-button:hover {
+        background: #f7f8fa;
+      }
+
+      .quote-download-button {
+        border-color: var(--maroon);
         background: var(--maroon);
         color: #fff;
       }
 
-      .quote-total-label {
-        font-size: 12px;
-        font-weight: 620;
-      }
-
-      .quote-total output {
-        font-size: 20px;
-        font-weight: 750;
-        font-variant-numeric: tabular-nums;
+      .quote-download-button:hover {
+        border-color: var(--maroon-dark);
+        background: var(--maroon-dark);
       }
 
       .dialog-close {
@@ -1462,8 +1495,12 @@
           </label>
         </div>
         <div class="quote-total">
-          <span class="quote-total-label">Total</span>
+          <span class="quote-total-label">Total Amount</span>
           <output id="quote-total" aria-live="polite">RM 0.00</output>
+        </div>
+        <div class="quote-dialog-actions">
+          <button class="quote-action-button" id="cancel-quote-dialog" type="button">Cancel</button>
+          <button class="quote-action-button quote-download-button" type="button">Download PDF Quote</button>
         </div>
       </div>
     </dialog>
@@ -1958,6 +1995,10 @@
       });
 
       document.querySelector("#close-quote-dialog").addEventListener("click", () => {
+        quoteDialog.close();
+      });
+
+      document.querySelector("#cancel-quote-dialog").addEventListener("click", () => {
         quoteDialog.close();
       });
 
