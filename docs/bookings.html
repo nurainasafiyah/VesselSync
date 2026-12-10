@@ -40,7 +40,8 @@
       }
 
       button,
-      input {
+      input,
+      textarea {
         font: inherit;
       }
 
@@ -601,6 +602,7 @@
 
       .row-actions {
         display: inline-flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 7px;
       }
@@ -651,6 +653,27 @@
         background: #dc2626;
       }
 
+      .quote-button {
+        border-color: var(--maroon);
+        background: #fff;
+        color: var(--maroon);
+      }
+
+      .quote-button:hover:not(:disabled) {
+        background: #fbf3f4;
+      }
+
+      .note-button {
+        border-color: #d7dce2;
+        background: #fff;
+        color: #59636f;
+      }
+
+      .note-button:hover:not(:disabled) {
+        border-color: #b9c0c8;
+        background: #f7f8fa;
+      }
+
       .action-button:disabled {
         cursor: not-allowed;
         opacity: 0.47;
@@ -690,6 +713,14 @@
         backdrop-filter: blur(2px);
       }
 
+      .note-dialog {
+        width: min(480px, calc(100% - 32px));
+      }
+
+      .quote-dialog {
+        width: min(520px, calc(100% - 32px));
+      }
+
       .dialog-content {
         padding: 25px;
       }
@@ -717,6 +748,166 @@
         font-size: 20px;
         font-weight: 650;
         letter-spacing: -0.035em;
+      }
+
+      .note-subtitle {
+        margin: 8px 0 18px;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.6;
+      }
+
+      .note-textarea {
+        display: block;
+        width: 100%;
+        min-height: 150px;
+        resize: vertical;
+        padding: 12px;
+        border: 1px solid #dfe3e8;
+        border-radius: 7px;
+        color: #303943;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+
+      .note-textarea::placeholder {
+        color: #9aa2ad;
+      }
+
+      .note-textarea:focus-visible {
+        border-color: #b8757b;
+        outline: 3px solid rgb(128 0 0 / 12%);
+      }
+
+      .note-dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        margin-top: 18px;
+      }
+
+      .note-dialog-button {
+        min-height: 36px;
+        padding: 0 14px;
+        border: 1px solid #dfe3e8;
+        border-radius: 6px;
+        background: #fff;
+        color: #59636f;
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 620;
+      }
+
+      .note-dialog-button:hover {
+        background: #f7f8fa;
+      }
+
+      .note-save-button {
+        border-color: var(--maroon);
+        background: var(--maroon);
+        color: #fff;
+      }
+
+      .note-save-button:hover {
+        border-color: var(--maroon-dark);
+        background: var(--maroon-dark);
+      }
+
+      .quote-subtitle {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.6;
+      }
+
+      .quote-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .quote-field {
+        display: grid;
+        min-width: 0;
+        gap: 7px;
+        color: #56616d;
+        font-size: 11px;
+        font-weight: 620;
+      }
+
+      .quote-date-field {
+        grid-column: 1 / -1;
+      }
+
+      .currency-input {
+        display: flex;
+        min-height: 40px;
+        overflow: hidden;
+        border: 1px solid #dfe3e8;
+        border-radius: 7px;
+        background: #fff;
+      }
+
+      .currency-prefix {
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        border-right: 1px solid #dfe3e8;
+        background: #f7f8fa;
+        color: #6d7782;
+        font-weight: 560;
+      }
+
+      .quote-input {
+        width: 100%;
+        min-height: 40px;
+        padding: 0 11px;
+        border: 1px solid #dfe3e8;
+        border-radius: 7px;
+        background: #fff;
+        color: #303943;
+        font-size: 12px;
+      }
+
+      .currency-input .quote-input {
+        min-width: 0;
+        border: 0;
+        border-radius: 0;
+      }
+
+      .quote-input:focus-visible {
+        border-color: #b8757b;
+        outline: 3px solid rgb(128 0 0 / 12%);
+        outline-offset: -1px;
+      }
+
+      .currency-input:focus-within {
+        border-color: #b8757b;
+        outline: 3px solid rgb(128 0 0 / 12%);
+      }
+
+      .quote-total {
+        display: flex;
+        min-height: 68px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 20px;
+        padding: 14px 16px;
+        border-radius: 8px;
+        background: var(--maroon);
+        color: #fff;
+      }
+
+      .quote-total-label {
+        font-size: 12px;
+        font-weight: 620;
+      }
+
+      .quote-total output {
+        font-size: 20px;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
       }
 
       .dialog-close {
@@ -1015,6 +1206,14 @@
         .dialog-content {
           padding: 19px 15px;
         }
+
+        .quote-fields {
+          grid-template-columns: 1fr;
+        }
+
+        .quote-date-field {
+          grid-column: auto;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -1214,6 +1413,96 @@
       </div>
     </dialog>
 
+    <dialog
+      class="booking-dialog quote-dialog"
+      id="quote-dialog"
+      aria-labelledby="quote-title"
+      aria-describedby="quote-subtitle"
+    >
+      <div class="dialog-content">
+        <header class="dialog-header">
+          <div>
+            <h2 id="quote-title">Generate Commercial Quotation</h2>
+            <p class="quote-subtitle" id="quote-subtitle"></p>
+          </div>
+          <button class="dialog-close" id="close-quote-dialog" type="button">Close</button>
+        </header>
+        <div class="quote-fields">
+          <label class="quote-field" for="quote-labor-cost">
+            Labor Cost
+            <span class="currency-input">
+              <span class="currency-prefix" aria-hidden="true">RM</span>
+              <input
+                class="quote-input"
+                id="quote-labor-cost"
+                type="number"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+              />
+            </span>
+          </label>
+          <label class="quote-field" for="quote-parts-cost">
+            Parts Cost
+            <span class="currency-input">
+              <span class="currency-prefix" aria-hidden="true">RM</span>
+              <input
+                class="quote-input"
+                id="quote-parts-cost"
+                type="number"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+              />
+            </span>
+          </label>
+          <label class="quote-field quote-date-field" for="quote-completion-date">
+            Estimated Completion Date
+            <input class="quote-input" id="quote-completion-date" type="date" />
+          </label>
+        </div>
+        <div class="quote-total">
+          <span class="quote-total-label">Total</span>
+          <output id="quote-total" aria-live="polite">RM 0.00</output>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog
+      class="booking-dialog note-dialog"
+      id="internal-note-dialog"
+      aria-labelledby="internal-note-title"
+      aria-describedby="internal-note-subtitle"
+    >
+      <form class="dialog-content" id="internal-note-form">
+        <header class="dialog-header">
+          <div>
+            <h2 id="internal-note-title">Internal Admin Notes</h2>
+          </div>
+        </header>
+        <p class="note-subtitle" id="internal-note-subtitle">
+          These notes are only visible to OBM Staff and Admins.
+        </p>
+        <textarea
+          class="note-textarea"
+          id="internal-note-text"
+          aria-label="Internal note"
+          placeholder="e.g., Waiting for engine parts to arrive..."
+        ></textarea>
+        <div class="note-dialog-actions">
+          <button class="note-dialog-button" id="cancel-internal-note" type="button">Cancel</button>
+          <button class="note-dialog-button note-save-button" type="submit">Save Note</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="note-saved-toast" role="status" aria-live="polite" hidden>
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="m4.5 10.2 3.4 3.4 7.6-7.3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
+      </svg>
+      <span>Note saved successfully.</span>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script>
@@ -1238,6 +1527,15 @@
       const actionsHeading = document.querySelector("#booking-actions-heading");
       const detailsDialog = document.querySelector("#booking-details-dialog");
       const detailsContent = document.querySelector("#booking-details-content");
+      const quoteDialog = document.querySelector("#quote-dialog");
+      const quoteSubtitle = document.querySelector("#quote-subtitle");
+      const quoteLaborCost = document.querySelector("#quote-labor-cost");
+      const quotePartsCost = document.querySelector("#quote-parts-cost");
+      const quoteTotal = document.querySelector("#quote-total");
+      const internalNoteDialog = document.querySelector("#internal-note-dialog");
+      const internalNoteForm = document.querySelector("#internal-note-form");
+      const internalNoteText = document.querySelector("#internal-note-text");
+      const noteSavedToast = document.querySelector("#note-saved-toast");
       const filterButtons = [
         ...document.querySelectorAll("[data-status-filter]"),
       ];
@@ -1246,6 +1544,7 @@
       let hasLoadedBookings = false;
       let isAdmin = false;
       let authenticatedUserId = null;
+      let noteToastTimeoutId = null;
       const processingBookingIds = new Set();
 
       document.querySelector("#today-label").textContent = new Intl.DateTimeFormat(
@@ -1340,6 +1639,43 @@
           ["Submission date", formatDate(booking.created_at)],
         ]);
         detailsDialog.showModal();
+      }
+
+      function updateQuoteTotal() {
+        const laborCost = Number(quoteLaborCost.value);
+        const partsCost = Number(quotePartsCost.value);
+        const total = (Number.isFinite(laborCost) ? Math.max(0, laborCost) : 0)
+          + (Number.isFinite(partsCost) ? Math.max(0, partsCost) : 0);
+        quoteTotal.textContent = new Intl.NumberFormat("en-MY", {
+          style: "currency",
+          currency: "MYR",
+        }).format(total);
+      }
+
+      function showQuoteDialog(booking) {
+        quoteSubtitle.textContent =
+          `Booking Ref: ${displayValue(booking.vessel_registration_number)}`;
+        quoteLaborCost.value = "";
+        quotePartsCost.value = "";
+        document.querySelector("#quote-completion-date").value = "";
+        updateQuoteTotal();
+        quoteDialog.showModal();
+      }
+
+      function showNoteSavedToast() {
+        if (noteToastTimeoutId !== null) {
+          clearTimeout(noteToastTimeoutId);
+        }
+        noteSavedToast.hidden = false;
+        noteSavedToast.classList.remove("is-hiding");
+        noteToastTimeoutId = setTimeout(() => {
+          noteSavedToast.classList.add("is-hiding");
+          noteToastTimeoutId = setTimeout(() => {
+            noteSavedToast.hidden = true;
+            noteSavedToast.classList.remove("is-hiding");
+            noteToastTimeoutId = null;
+          }, 280);
+        }, 3000);
       }
 
       function showTableState(message) {
@@ -1448,7 +1784,34 @@
                   updateBookingStatus(booking, nextStatus, button);
                 });
                 rowActions.append(button);
+                if (nextStatus === "approved") {
+                  const quoteButton = document.createElement("button");
+                  quoteButton.type = "button";
+                  quoteButton.className = "action-button quote-button";
+                  quoteButton.textContent = "Generate Quote";
+                  quoteButton.setAttribute(
+                    "aria-label",
+                    `Generate a quotation for ${displayValue(booking.vessel_registration_number)}`,
+                  );
+                  quoteButton.addEventListener("click", () => {
+                    showQuoteDialog(booking);
+                  });
+                  rowActions.append(quoteButton);
+                }
               });
+              const noteButton = document.createElement("button");
+              noteButton.type = "button";
+              noteButton.className = "action-button note-button";
+              noteButton.textContent = "Add Note";
+              noteButton.setAttribute(
+                "aria-label",
+                `Add an internal note for ${displayValue(booking.requester_name)}`,
+              );
+              noteButton.addEventListener("click", () => {
+                internalNoteText.value = "";
+                internalNoteDialog.showModal();
+              });
+              rowActions.append(noteButton);
               actionsCell.append(rowActions);
             }
             row.append(actionsCell);
@@ -1592,6 +1955,23 @@
 
       document.querySelector("#close-booking-details").addEventListener("click", () => {
         detailsDialog.close();
+      });
+
+      document.querySelector("#close-quote-dialog").addEventListener("click", () => {
+        quoteDialog.close();
+      });
+
+      quoteLaborCost.addEventListener("input", updateQuoteTotal);
+      quotePartsCost.addEventListener("input", updateQuoteTotal);
+
+      document.querySelector("#cancel-internal-note").addEventListener("click", () => {
+        internalNoteDialog.close();
+      });
+
+      internalNoteForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        internalNoteDialog.close();
+        showNoteSavedToast();
       });
 
       refreshButton.addEventListener("click", loadBookings);

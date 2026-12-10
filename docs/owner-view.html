@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="View your vessel repair history and progress with VesselSync."
+    />
+    <meta name="theme-color" content="#f5f7fa" />
+    <title>Vessel Owner Portal | VesselSync</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #202630;
+        background: #f5f7fa;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        --maroon: #800000;
+        --maroon-dark: #680b18;
+        --muted: #74808d;
+        --line: #e7e9ed;
+        --canvas: #f5f7fa;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background: var(--canvas);
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 3px solid rgb(128 0 0 / 22%);
+        outline-offset: 3px;
+      }
+
+      .page-shell {
+        display: grid;
+        min-height: 100vh;
+        grid-template-rows: auto 1fr auto;
+        padding: 0 28px;
+      }
+
+      .topbar,
+      .site-footer {
+        width: min(100%, 1120px);
+        margin: 0 auto;
+      }
+
+      .topbar {
+        display: flex;
+        min-height: 78px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        border-bottom: 1px solid #e8eaee;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: #29323b;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        place-items: center;
+        border: 1px solid #eadcdd;
+        border-radius: 12px;
+        background: #fff;
+        color: var(--maroon);
+      }
+
+      .brand-mark svg {
+        width: 23px;
+        height: 23px;
+      }
+
+      .brand-name {
+        font-size: 17px;
+        font-weight: 720;
+        letter-spacing: -0.045em;
+      }
+
+      .brand-name span {
+        font-weight: 460;
+      }
+
+      .book-link {
+        display: inline-flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 16px;
+        border: 1px solid var(--maroon);
+        border-radius: 7px;
+        background: var(--maroon);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 640;
+        text-decoration: none;
+        transition:
+          background-color 140ms ease,
+          border-color 140ms ease,
+          transform 140ms ease;
+      }
+
+      .book-link:hover {
+        transform: translateY(-1px);
+        border-color: var(--maroon-dark);
+        background: var(--maroon-dark);
+      }
+
+      main {
+        width: min(100%, 800px);
+        justify-self: center;
+        padding: 54px 0 68px;
+      }
+
+      .page-heading {
+        margin-bottom: 27px;
+        text-align: center;
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        color: var(--maroon);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        color: #202630;
+        font-size: clamp(30px, 4vw, 40px);
+        font-weight: 650;
+        letter-spacing: -0.055em;
+        line-height: 1.15;
+      }
+
+      .subtitle {
+        max-width: 590px;
+        margin: 12px auto 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.7;
+      }
+
+      .search-card {
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: #fff;
+        box-shadow: 0 7px 22px rgb(32 38 48 / 4%);
+      }
+
+      .search-form {
+        display: flex;
+        gap: 10px;
+      }
+
+      .search-input {
+        width: 100%;
+        min-width: 0;
+        height: 48px;
+        padding: 0 14px;
+        border: 1px solid #dfe3e8;
+        border-radius: 7px;
+        background: #fff;
+        color: #303943;
+        font-size: 13px;
+        transition:
+          border-color 140ms ease,
+          box-shadow 140ms ease;
+      }
+
+      .search-input::placeholder {
+        color: #929aa4;
+      }
+
+      .search-input:hover {
+        border-color: #b98e92;
+      }
+
+      .search-input:focus {
+        border-color: var(--maroon);
+        outline: none;
+        box-shadow: 0 0 0 3px rgb(128 0 0 / 10%);
+      }
+
+      .search-button {
+        display: inline-flex;
+        min-width: 112px;
+        min-height: 48px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 7px;
+        background: var(--maroon);
+        color: #fff;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 650;
+        transition:
+          background-color 140ms ease,
+          transform 140ms ease;
+      }
+
+      .search-button:hover {
+        transform: translateY(-1px);
+        background: var(--maroon-dark);
+      }
+
+      .search-button svg {
+        width: 17px;
+        height: 17px;
+      }
+
+      .results {
+        margin-top: 25px;
+      }
+
+      .results[hidden] {
+        display: none;
+      }
+
+      .vessel-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 20px 22px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+      }
+
+      .vessel-name {
+        margin: 0;
+        color: #202630;
+        font-size: 18px;
+        font-weight: 680;
+        letter-spacing: -0.025em;
+      }
+
+      .vessel-type {
+        margin: 5px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .vessel-registration {
+        display: inline-block;
+        margin-top: 5px;
+        color: #89929d;
+        font-size: 11px;
+      }
+
+      .status-badge,
+      .repair-status {
+        display: inline-flex;
+        min-height: 25px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 10px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+
+      .status-operational,
+      .repair-status-completed {
+        background: #e7f5ec;
+        color: #17643b;
+      }
+
+      .repair-status-progress {
+        background: #fff2d6;
+        color: #925b05;
+      }
+
+      .history-section {
+        margin-top: 24px;
+      }
+
+      .history-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 13px;
+      }
+
+      .history-heading h2 {
+        margin: 0;
+        color: #303943;
+        font-size: 15px;
+        font-weight: 660;
+      }
+
+      .repair-count {
+        color: #87919c;
+        font-size: 11px;
+      }
+
+      .filter-tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 12px;
+        padding: 4px;
+        border: 1px solid #e8eaee;
+        border-radius: 8px;
+        background: #f0f2f5;
+      }
+
+      .filter-tab {
+        min-height: 34px;
+        padding: 0 13px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #697480;
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 590;
+        transition:
+          background-color 140ms ease,
+          color 140ms ease,
+          box-shadow 140ms ease;
+      }
+
+      .filter-tab:hover {
+        color: var(--maroon);
+      }
+
+      .filter-tab.is-active {
+        background: #fff;
+        color: var(--maroon);
+        box-shadow: 0 1px 3px rgb(32 38 48 / 10%);
+      }
+
+      .repair-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .repair-card {
+        display: grid;
+        grid-template-columns: 132px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 18px;
+        min-height: 88px;
+        padding: 17px 19px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #fff;
+        box-shadow: 0 3px 12px rgb(32 38 48 / 3%);
+      }
+
+      .repair-date {
+        color: #697480;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .repair-description {
+        min-width: 0;
+        margin: 0;
+        color: #303943;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+
+      .repair-meta {
+        display: grid;
+        justify-items: end;
+        gap: 7px;
+      }
+
+      .recurring-tag {
+        display: inline-flex;
+        min-height: 20px;
+        align-items: center;
+        padding: 0 8px;
+        border-radius: 20px;
+        background: #fff0ef;
+        color: #a52c2c;
+        font-size: 9px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+
+      .empty-state,
+      .not-found {
+        padding: 28px 20px;
+        border: 1px dashed #d9dee4;
+        border-radius: 9px;
+        background: #f0f2f5;
+        color: #68737f;
+        font-size: 12px;
+        line-height: 1.6;
+        text-align: center;
+      }
+
+      .site-footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 17px 0 20px;
+        border-top: 1px solid #e6e9ed;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .site-footer p {
+        margin: 0;
+      }
+
+      @media (max-width: 640px) {
+        .page-shell {
+          padding: 0 16px;
+        }
+
+        .topbar {
+          min-height: 70px;
+        }
+
+        main {
+          padding: 38px 0 48px;
+        }
+
+        .search-card {
+          padding: 15px;
+        }
+
+        .search-form {
+          flex-direction: column;
+        }
+
+        .search-button {
+          width: 100%;
+        }
+
+        .vessel-bar {
+          align-items: flex-start;
+          padding: 17px;
+        }
+
+        .vessel-bar .status-badge {
+          margin-top: 2px;
+        }
+
+        .repair-card {
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 10px 12px;
+          align-items: start;
+          padding: 15px;
+        }
+
+        .repair-date {
+          grid-column: 1;
+        }
+
+        .repair-description {
+          grid-column: 1 / -1;
+          grid-row: 2;
+        }
+
+        .repair-meta {
+          grid-column: 2;
+          grid-row: 1;
+        }
+
+        .site-footer {
+          flex-direction: column;
+          gap: 6px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="owner-view.html" aria-label="VesselSync home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M4 16.2 6.1 8h11.8l2.1 8.2-2.6 3H6.6l-2.6-3Z"
+                stroke="currentColor"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+              />
+              <path
+                d="M8.2 8V5.8h7.6V8M12 5.8V3.5M7 12.2h10"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+              />
+            </svg>
+          </span>
+          <span class="brand-name">Vessel<span>Sync</span></span>
+        </a>
+        <a class="book-link" href="book-service.html">Book a Service</a>
+      </header>
+
+      <main>
+        <header class="page-heading">
+          <p class="eyebrow">VesselSync · Owner portal</p>
+          <h1>Track Your Vessel's Repairs</h1>
+          <p class="subtitle">
+            Enter your registration number to view your repair history.
+          </p>
+        </header>
+
+        <section class="search-card" aria-label="Search vessel">
+          <form class="search-form" id="vessel-search-form">
+            <input
+              class="search-input"
+              id="registration-number"
+              name="reg"
+              type="text"
+              placeholder="Enter Registration Number (e.g., OBM-2024-001)"
+              aria-label="Vessel registration number"
+              autocomplete="off"
+              required
+            />
+            <button class="search-button" type="submit">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="8.7" cy="8.7" r="5.6" stroke="currentColor" stroke-width="1.5" />
+                <path d="m13 13 4 4" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" />
+              </svg>
+              Search
+            </button>
+          </form>
+        </section>
+
+        <section class="results" id="results" aria-live="polite" hidden>
+          <div id="results-content"></div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>© <span id="current-year"></span> OBM Technic · VesselSync</p>
+        <p>Vessel owner portal</p>
+      </footer>
+    </div>
+
+    <script>
+      const demoVessels = [
+        {
+          registration: "OBM-2024-001",
+          name: "OBM Pioneer",
+          type: "Tug Boat",
+          status: "Operational",
+          repairs: [
+            {
+              date: "28 Oct 2026",
+              description: "Engine maintenance - replaced spark plugs",
+              status: "Completed",
+            },
+            {
+              date: "12 Sep 2026",
+              description: "Engine maintenance - replaced spark plugs",
+              status: "In Progress",
+            },
+            {
+              date: "03 Jul 2026",
+              description: "Hull inspection and coating touch-up",
+              status: "Completed",
+            },
+          ],
+        },
+        {
+          registration: "OBM-2023-042",
+          name: "OBM Explorer",
+          type: "Supply Vessel",
+          status: "Operational",
+          repairs: [
+            {
+              date: "16 Nov 2026",
+              description: "Safety equipment inspection",
+              status: "In Progress",
+            },
+            {
+              date: "21 Aug 2026",
+              description: "Navigation light replacement",
+              status: "Completed",
+            },
+          ],
+        },
+        {
+          registration: "SS-2022-009",
+          name: "Sea Star",
+          type: "Crew Boat",
+          status: "Operational",
+          repairs: [],
+        },
+      ];
+
+      const searchForm = document.querySelector("#vessel-search-form");
+      const registrationInput = document.querySelector("#registration-number");
+      const results = document.querySelector("#results");
+      const resultsContent = document.querySelector("#results-content");
+      let selectedVessel = null;
+      let activeFilter = "all";
+
+      function normalize(value) {
+        return String(value || "").trim().toLocaleLowerCase();
+      }
+
+      function isRecurringRepair(repair, repairs) {
+        const description = normalize(repair.description);
+        return Boolean(
+          description &&
+          repairs.filter((item) => normalize(item.description) === description).length > 1,
+        );
+      }
+
+      function renderRepairs() {
+        if (!selectedVessel) return;
+
+        const matchingRepairs = activeFilter === "progress"
+          ? selectedVessel.repairs.filter(
+              (repair) => normalize(repair.status) === "in progress",
+            )
+          : selectedVessel.repairs;
+        const repairList = document.createElement("div");
+        repairList.className = "repair-list";
+
+        if (matchingRepairs.length === 0) {
+          const emptyState = document.createElement("div");
+          emptyState.className = "empty-state";
+          emptyState.textContent = "No repair records found for this vessel.";
+          repairList.append(emptyState);
+        } else {
+          matchingRepairs.forEach((repair) => {
+            const card = document.createElement("article");
+            card.className = "repair-card";
+
+            const date = document.createElement("time");
+            date.className = "repair-date";
+            date.textContent = repair.date;
+            card.append(date);
+
+            const description = document.createElement("p");
+            description.className = "repair-description";
+            description.textContent = repair.description;
+            card.append(description);
+
+            const meta = document.createElement("div");
+            meta.className = "repair-meta";
+            const status = document.createElement("span");
+            status.className = `repair-status ${
+              normalize(repair.status) === "completed"
+                ? "repair-status-completed"
+                : "repair-status-progress"
+            }`;
+            status.textContent = repair.status;
+            meta.append(status);
+
+            if (isRecurringRepair(repair, selectedVessel.repairs)) {
+              const recurringTag = document.createElement("span");
+              recurringTag.className = "recurring-tag";
+              recurringTag.textContent = "Recurring Issue";
+              meta.append(recurringTag);
+            }
+
+            card.append(meta);
+            repairList.append(card);
+          });
+        }
+
+        const countLabel = document.querySelector("#repair-count");
+        countLabel.textContent = `${matchingRepairs.length} record${
+          matchingRepairs.length === 1 ? "" : "s"
+        }`;
+
+        const previousList = document.querySelector("#repair-list");
+        previousList.replaceWith(repairList);
+        repairList.id = "repair-list";
+      }
+
+      function renderVessel(vessel) {
+        resultsContent.replaceChildren();
+
+        if (!vessel) {
+          const emptyState = document.createElement("div");
+          emptyState.className = "empty-state";
+          emptyState.textContent = "No repair records found for this vessel.";
+          resultsContent.append(emptyState);
+          results.hidden = false;
+          return;
+        }
+
+        selectedVessel = vessel;
+        activeFilter = "all";
+        const vesselBar = document.createElement("section");
+        vesselBar.className = "vessel-bar";
+        vesselBar.setAttribute("aria-label", "Vessel details");
+        vesselBar.innerHTML = `
+          <div>
+            <h2 class="vessel-name"></h2>
+            <p class="vessel-type"></p>
+            <span class="vessel-registration"></span>
+          </div>
+          <span class="status-badge status-operational"></span>
+        `;
+        vesselBar.querySelector(".vessel-name").textContent = vessel.name;
+        vesselBar.querySelector(".vessel-type").textContent = vessel.type;
+        vesselBar.querySelector(".vessel-registration").textContent = vessel.registration;
+        vesselBar.querySelector(".status-badge").textContent = vessel.status;
+
+        const history = document.createElement("section");
+        history.className = "history-section";
+        history.setAttribute("aria-labelledby", "history-title");
+        history.innerHTML = `
+          <div class="history-heading">
+            <h2 id="history-title">Repair History</h2>
+            <span class="repair-count" id="repair-count"></span>
+          </div>
+          <div class="filter-tabs" role="tablist" aria-label="Filter repair records">
+            <button class="filter-tab is-active" type="button" role="tab" aria-selected="true" data-filter="all">All Repairs</button>
+            <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="progress">In Progress</button>
+          </div>
+          <div class="repair-list" id="repair-list"></div>
+        `;
+
+        history.querySelectorAll(".filter-tab").forEach((tab) => {
+          tab.addEventListener("click", () => {
+            activeFilter = tab.dataset.filter;
+            history.querySelectorAll(".filter-tab").forEach((item) => {
+              const isActive = item === tab;
+              item.classList.toggle("is-active", isActive);
+              item.setAttribute("aria-selected", String(isActive));
+            });
+            renderRepairs();
+          });
+        });
+
+        resultsContent.append(vesselBar, history);
+        results.hidden = false;
+        renderRepairs();
+      }
+
+      function searchForVessel(registration) {
+        const vessel = demoVessels.find(
+          (item) => normalize(item.registration) === normalize(registration),
+        );
+        renderVessel(vessel || null);
+      }
+
+      searchForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const registration = registrationInput.value.trim();
+        if (!registration) {
+          registrationInput.reportValidity();
+          return;
+        }
+
+        const query = new URLSearchParams({ reg: registration });
+        window.history.replaceState(null, "", `${window.location.pathname}?${query}`);
+        searchForVessel(registration);
+      });
+
+      const initialRegistration = new URLSearchParams(window.location.search).get("reg");
+      if (initialRegistration) {
+        registrationInput.value = initialRegistration;
+        searchForVessel(initialRegistration);
+      }
+
+      document.querySelector("#current-year").textContent = String(
+        new Date().getFullYear(),
+      );
+    </script>
+  </body>
+</html>
