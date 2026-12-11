@@ -607,6 +607,75 @@
         gap: 7px;
       }
 
+      .more-actions-wrapper {
+        position: relative;
+      }
+
+      .more-actions-button {
+        display: inline-grid;
+        width: 30px;
+        height: 29px;
+        place-items: center;
+        padding: 0;
+        border: 1px solid #d7dce2;
+        border-radius: 5px;
+        background: #fff;
+        color: #59636f;
+        cursor: pointer;
+        font-size: 19px;
+        line-height: 1;
+      }
+
+      .more-actions-button:hover {
+        background: #f7f8fa;
+      }
+
+      .more-actions-menu {
+        position: absolute;
+        z-index: 10;
+        top: calc(100% + 5px);
+        right: 0;
+        display: grid;
+        min-width: 174px;
+        gap: 3px;
+        padding: 5px;
+        border: 1px solid #e7e9ed;
+        border-radius: 7px;
+        background: #fff;
+        box-shadow: 0 8px 20px rgb(32 38 48 / 14%);
+        text-align: left;
+      }
+
+      .more-actions-menu[hidden] {
+        display: none;
+      }
+
+      .more-actions-menu button {
+        display: flex;
+        min-height: 34px;
+        align-items: center;
+        gap: 9px;
+        padding: 0 9px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: #414b56;
+        cursor: pointer;
+        font-size: 10px;
+        text-align: left;
+      }
+
+      .more-actions-menu button:hover {
+        background: #f3f4f6;
+      }
+
+      .more-actions-menu svg {
+        width: 14px;
+        height: 14px;
+        flex: 0 0 auto;
+        color: #74808d;
+      }
+
       .action-button {
         display: inline-flex;
         min-height: 29px;
@@ -651,27 +720,6 @@
 
       .reject-button:hover:not(:disabled) {
         background: #dc2626;
-      }
-
-      .quote-button {
-        border-color: var(--maroon);
-        background: #fff;
-        color: var(--maroon);
-      }
-
-      .quote-button:hover:not(:disabled) {
-        background: #fbf3f4;
-      }
-
-      .note-button {
-        border-color: #d7dce2;
-        background: #fff;
-        color: #59636f;
-      }
-
-      .note-button:hover:not(:disabled) {
-        border-color: #b9c0c8;
-        background: #f7f8fa;
       }
 
       .action-button:disabled {
@@ -1157,6 +1205,12 @@
           border: 1px solid #e8eaee;
           border-radius: 8px;
           background: #fff;
+        }
+
+        .booking-table tbody tr.actions-menu-open {
+          position: relative;
+          z-index: 10;
+          overflow: visible;
         }
 
         .booking-table tbody tr:hover {
@@ -1821,34 +1875,80 @@
                   updateBookingStatus(booking, nextStatus, button);
                 });
                 rowActions.append(button);
-                if (nextStatus === "approved") {
-                  const quoteButton = document.createElement("button");
-                  quoteButton.type = "button";
-                  quoteButton.className = "action-button quote-button";
-                  quoteButton.textContent = "Generate Quote";
-                  quoteButton.setAttribute(
-                    "aria-label",
-                    `Generate a quotation for ${displayValue(booking.vessel_registration_number)}`,
-                  );
-                  quoteButton.addEventListener("click", () => {
-                    showQuoteDialog(booking);
-                  });
-                  rowActions.append(quoteButton);
-                }
               });
+
+              const moreActions = document.createElement("span");
+              moreActions.className = "more-actions-wrapper";
+              const moreActionsButton = document.createElement("button");
+              moreActionsButton.type = "button";
+              moreActionsButton.className = "more-actions-button";
+              moreActionsButton.textContent = "⋮";
+              moreActionsButton.setAttribute("aria-label", "More Actions");
+              moreActionsButton.setAttribute("aria-haspopup", "menu");
+              moreActionsButton.setAttribute("aria-expanded", "false");
+
+              const moreActionsMenu = document.createElement("div");
+              moreActionsMenu.className = "more-actions-menu";
+              moreActionsMenu.setAttribute("role", "menu");
+              moreActionsMenu.hidden = true;
+
+              const quoteButton = document.createElement("button");
+              quoteButton.type = "button";
+              quoteButton.setAttribute("role", "menuitem");
+              quoteButton.innerHTML = `
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M5 2.8h6.4l3.6 3.6v10.8H5V2.8Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" />
+                  <path d="M11.2 2.9v4h3.6M7.5 10h5M7.5 12.8h5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3" />
+                </svg>
+                <span>Generate Quote</span>
+              `;
+              quoteButton.setAttribute(
+                "aria-label",
+                `Generate a quotation for ${displayValue(booking.vessel_registration_number)}`,
+              );
+              quoteButton.addEventListener("click", () => {
+                moreActionsMenu.hidden = true;
+                moreActionsButton.setAttribute("aria-expanded", "false");
+                moreActions.closest("tr").classList.remove("actions-menu-open");
+                showQuoteDialog(booking);
+              });
+
               const noteButton = document.createElement("button");
               noteButton.type = "button";
-              noteButton.className = "action-button note-button";
-              noteButton.textContent = "Add Note";
+              noteButton.setAttribute("role", "menuitem");
+              noteButton.innerHTML = `
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 3.3h12v10.2l-3.2 3.2H4V3.3Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" />
+                  <path d="M12.5 16.4v-3.2h3.2M6.7 7h6.6M6.7 9.8h6.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3" />
+                </svg>
+                <span>Add Internal Note</span>
+              `;
               noteButton.setAttribute(
                 "aria-label",
                 `Add an internal note for ${displayValue(booking.requester_name)}`,
               );
               noteButton.addEventListener("click", () => {
+                moreActionsMenu.hidden = true;
+                moreActionsButton.setAttribute("aria-expanded", "false");
+                moreActions.closest("tr").classList.remove("actions-menu-open");
                 internalNoteText.value = "";
                 internalNoteDialog.showModal();
               });
-              rowActions.append(noteButton);
+
+              moreActionsMenu.append(quoteButton, noteButton);
+              moreActionsButton.addEventListener("click", () => {
+                const shouldOpen = moreActionsMenu.hidden;
+                document.querySelectorAll(".more-actions-menu").forEach((menu) => {
+                  menu.hidden = true;
+                  menu.previousElementSibling.setAttribute("aria-expanded", "false");
+                  menu.closest("tr").classList.remove("actions-menu-open");
+                });
+                moreActionsMenu.hidden = !shouldOpen;
+                moreActionsButton.setAttribute("aria-expanded", String(shouldOpen));
+                moreActions.closest("tr").classList.toggle("actions-menu-open", shouldOpen);
+              });
+              moreActions.append(moreActionsButton, moreActionsMenu);
+              rowActions.append(moreActions);
               actionsCell.append(rowActions);
             }
             row.append(actionsCell);
@@ -1987,6 +2087,17 @@
           if (hasLoadedBookings) {
             renderBookings();
           }
+        });
+      });
+
+      document.addEventListener("click", (event) => {
+        if (event.target.closest(".more-actions-wrapper")) {
+          return;
+        }
+        document.querySelectorAll(".more-actions-menu:not([hidden])").forEach((menu) => {
+          menu.hidden = true;
+          menu.previousElementSibling.setAttribute("aria-expanded", "false");
+          menu.closest("tr").classList.remove("actions-menu-open");
         });
       });
 
