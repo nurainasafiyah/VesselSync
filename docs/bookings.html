@@ -2087,7 +2087,7 @@
         currentVesselSection = createVesselDetailsSection();
         renderVesselSection("loading");
         appendDetailSection("Booking Information", [
-          ["Booking Reference", booking.id, true],
+          ["Booking ID", booking.id, true],
           ["Booking status", booking.status],
           ["Submission date", formatDate(booking.created_at)],
         ]);
