@@ -1053,6 +1053,159 @@
         line-height: 1.55;
       }
 
+      .vessel-status,
+      .vessel-feedback {
+        margin: 0 0 10px;
+        color: #56616d;
+        font-size: 11px;
+        line-height: 1.55;
+      }
+
+      .vessel-feedback.is-error,
+      .vessel-status.is-error {
+        color: #b42318;
+      }
+
+      .vessel-dialog-actions,
+      .vessel-form-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 9px;
+        margin-top: 12px;
+      }
+
+      .vessel-action-button {
+        min-height: 34px;
+        padding: 0 12px;
+        border: 1px solid #dfe3e8;
+        border-radius: 6px;
+        background: #fff;
+        color: #59636f;
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 620;
+      }
+
+      .vessel-action-button:hover:not(:disabled) {
+        background: #f7f8fa;
+      }
+
+      .vessel-action-button.is-primary {
+        border-color: var(--maroon);
+        background: var(--maroon);
+        color: #fff;
+      }
+
+      .vessel-action-button.is-primary:hover:not(:disabled) {
+        border-color: var(--maroon-dark);
+        background: var(--maroon-dark);
+      }
+
+      .vessel-action-button:disabled {
+        cursor: wait;
+        opacity: 0.6;
+      }
+
+      .vessel-registration-form {
+        margin-top: 17px;
+        padding-top: 17px;
+        border-top: 1px solid #eceef1;
+      }
+
+      .vessel-registration-form h3 {
+        margin: 0 0 12px;
+        color: #56616d;
+        font-size: 12px;
+        font-weight: 650;
+      }
+
+      .vessel-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .vessel-form-field {
+        display: grid;
+        min-width: 0;
+        gap: 5px;
+        color: #6f7984;
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      .vessel-form-field.is-wide {
+        grid-column: 1 / -1;
+      }
+
+      .vessel-form-field input,
+      .vessel-form-field select,
+      .vessel-form-field textarea {
+        width: 100%;
+        min-height: 35px;
+        padding: 8px 10px;
+        border: 1px solid #dfe3e8;
+        border-radius: 6px;
+        background: #fff;
+        color: #303943;
+        font: inherit;
+        font-size: 11px;
+      }
+
+      .vessel-form-field textarea {
+        min-height: 64px;
+        resize: vertical;
+      }
+
+      .vessel-form-field input:focus-visible,
+      .vessel-form-field select:focus-visible,
+      .vessel-form-field textarea:focus-visible {
+        border-color: #b8757b;
+        outline: 3px solid rgb(128 0 0 / 12%);
+      }
+
+      .vessel-form-field input[readonly] {
+        background: #f7f8fa;
+        color: #65707c;
+      }
+
+      .vessel-equipment-list {
+        display: grid;
+        gap: 9px;
+      }
+
+      .vessel-equipment-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+        padding: 10px;
+        border: 1px solid #eceef1;
+        border-radius: 7px;
+      }
+
+      .vessel-equipment-row .vessel-equipment-remove {
+        grid-column: 1 / -1;
+        justify-self: end;
+        padding: 3px 0;
+        border: 0;
+        background: transparent;
+        color: #9d3942;
+        cursor: pointer;
+        font-size: 10px;
+      }
+
+      .vessel-equipment-add {
+        margin-top: 9px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--maroon);
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 620;
+      }
+
       .table-footer {
         display: flex;
         min-height: 47px;
@@ -1299,6 +1452,16 @@
         }
 
         .quote-date-field {
+          grid-column: auto;
+        }
+
+        .vessel-form-grid,
+        .vessel-equipment-row {
+          grid-template-columns: 1fr;
+        }
+
+        .vessel-form-field.is-wide,
+        .vessel-equipment-row .vessel-equipment-remove {
           grid-column: auto;
         }
       }
@@ -1604,6 +1767,7 @@
         "requester_email",
         "requester_phone",
         "vessel_registration_number",
+        "vessel_id",
         "service_type",
         "preferred_date",
         "preferred_time",
@@ -1635,8 +1799,14 @@
       let hasLoadedBookings = false;
       let isAdmin = false;
       let authenticatedUserId = null;
+      let currentDetailBooking = null;
+      let currentVesselRecord = null;
+      let currentVesselSection = null;
+      let detailLoadSequence = 0;
+      let vesselEquipmentItemCount = 0;
       let noteToastTimeoutId = null;
       const processingBookingIds = new Set();
+      const processingVesselBookingIds = new Set();
 
       document.querySelector("#today-label").textContent = new Intl.DateTimeFormat(
         "en",
@@ -1710,7 +1880,197 @@
         detailsContent.append(section);
       }
 
+      function createVesselDetailsSection() {
+        const section = document.createElement("section");
+        section.className = "detail-section";
+        const heading = document.createElement("h3");
+        heading.textContent = "Vessel Registration";
+        const status = document.createElement("p");
+        status.className = "vessel-status";
+        status.setAttribute("role", "status");
+        const grid = document.createElement("div");
+        grid.className = "detail-grid";
+        const feedback = document.createElement("p");
+        feedback.className = "vessel-feedback";
+        feedback.hidden = true;
+        const actions = document.createElement("div");
+        actions.className = "vessel-dialog-actions";
+        const registrationContainer = document.createElement("div");
+        section.append(heading, status, grid, feedback, actions, registrationContainer);
+        detailsContent.append(section);
+        return { status, grid, feedback, actions, registrationContainer };
+      }
+
+      function setVesselFeedback(message, isError = false) {
+        const feedback = currentVesselSection?.feedback;
+        if (!feedback) {
+          return;
+        }
+        feedback.textContent = message;
+        feedback.hidden = !message;
+        feedback.classList.toggle("is-error", isError);
+        feedback.setAttribute("role", isError ? "alert" : "status");
+      }
+
+      function formatEquipmentDetails(value) {
+        const equipment = VesselSyncData.parseJsonArray(value);
+        return equipment
+          .filter((item) => item && typeof item === "object")
+          .map((item) => [
+            item.name || item.equipment_name,
+            item.model_serial || item.model || item.serial_number,
+            item.specifications || item.specification || item.specs,
+            item.notes,
+          ].filter(Boolean).join(" — "))
+          .filter(Boolean)
+          .join("; ");
+      }
+
+      function createVesselAction(label, onClick, isPrimary = false) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = isPrimary
+          ? "vessel-action-button is-primary"
+          : "vessel-action-button";
+        button.textContent = label;
+        button.addEventListener("click", onClick);
+        return button;
+      }
+
+      function renderVesselSection(state, vessel = null, message = "") {
+        if (!currentVesselSection || !currentDetailBooking) {
+          return;
+        }
+
+        currentVesselRecord = vessel;
+        const { status, grid, actions, registrationContainer } = currentVesselSection;
+        grid.replaceChildren();
+        actions.replaceChildren();
+        registrationContainer.replaceChildren();
+        setVesselFeedback(message, state === "error" || state === "linked-mismatch");
+
+        if (state === "loading") {
+          status.classList.remove("is-error");
+          status.setAttribute("role", "status");
+          status.textContent = "Checking vessel registration…";
+          return;
+        }
+
+        if (state === "error") {
+          status.textContent = "Vessel information unavailable.";
+          status.classList.add("is-error");
+          status.setAttribute("role", "alert");
+          return;
+        }
+        status.classList.remove("is-error");
+        status.setAttribute("role", "status");
+
+        if (state === "unregistered") {
+          status.textContent = "Vessel Not Registered";
+          actions.append(createVesselAction(
+            "Register New Vessel",
+            openVesselRegistrationForm,
+            true,
+          ));
+          return;
+        }
+
+        status.textContent = state === "linked"
+          ? "Vessel linked to this booking."
+          : state === "linked-mismatch"
+            ? "Linked vessel registration does not match this booking."
+            : "Vessel registered but not linked to this booking.";
+        appendDetailField(grid, "Vessel name", vessel.vessel_name);
+        appendDetailField(grid, "Registration number", vessel.registration_number);
+        appendDetailField(grid, "Vessel type", vessel.vessel_type);
+        appendDetailField(grid, "Length", vessel.length_m == null ? "" : `${vessel.length_m} m`);
+        appendDetailField(grid, "Gross tonnage / displacement", vessel.gross_tonnage);
+        appendDetailField(grid, "Owner name", vessel.owner_name);
+        appendDetailField(grid, "Owner contact", vessel.owner_contact);
+        appendDetailField(grid, "Engine details", vessel.engine_details);
+        appendDetailField(grid, "Serial number", vessel.serial_number);
+        appendDetailField(grid, "Pumps", vessel.pumps);
+        appendDetailField(grid, "Equipment", formatEquipmentDetails(vessel.equipment), true);
+
+        if (state === "linked-mismatch") {
+          return;
+        }
+
+        if (!currentDetailBooking.vessel_id) {
+          if (isAdmin) {
+            actions.append(createVesselAction(
+              "Link Vessel to Booking",
+              linkCurrentVesselToBooking,
+              true,
+            ));
+          } else {
+            const note = document.createElement("p");
+            note.className = "vessel-feedback";
+            note.textContent = "An admin must link this vessel to the booking.";
+            actions.append(note);
+          }
+        }
+      }
+
+      async function loadBookingVessel(booking, requestSequence) {
+        renderVesselSection("loading");
+        try {
+          let query = supabaseClient
+            .from("vessels")
+            .select("id, vessel_name, registration_number, vessel_type, length_m, gross_tonnage, owner_name, owner_contact, equipment, engine_details, serial_number, pumps");
+          query = booking.vessel_id
+            ? query.eq("id", booking.vessel_id)
+            : query.eq("registration_number", booking.vessel_registration_number);
+
+          const { data, error } = await query.maybeSingle();
+          if (error) {
+            throw error;
+          }
+          if (
+            requestSequence !== detailLoadSequence
+            || String(currentDetailBooking?.id) !== String(booking.id)
+          ) {
+            return;
+          }
+
+          if (!data) {
+            renderVesselSection(
+              booking.vessel_id ? "error" : "unregistered",
+              null,
+              booking.vessel_id
+                ? "The vessel linked to this booking could not be found."
+                : "",
+            );
+            return;
+          }
+
+          const matchesRegistration =
+            data.registration_number === booking.vessel_registration_number;
+          renderVesselSection(
+            booking.vessel_id
+              ? matchesRegistration ? "linked" : "linked-mismatch"
+              : "registered",
+            data,
+            matchesRegistration
+              ? ""
+              : "The linked vessel registration differs from the booking registration. It cannot be changed through this workflow.",
+          );
+        } catch (error) {
+          console.error("Unable to load the vessel for this booking.", error);
+          if (requestSequence === detailLoadSequence) {
+            renderVesselSection(
+              "error",
+              null,
+              "Vessel information could not be loaded. Close the details and try again.",
+            );
+          }
+        }
+      }
+
       function showBookingDetails(booking) {
+        currentDetailBooking = { ...booking };
+        currentVesselRecord = null;
+        const requestSequence = ++detailLoadSequence;
         detailsContent.replaceChildren();
         appendDetailSection("Requester Information", [
           ["Requester name", booking.requester_name],
@@ -1724,12 +2084,332 @@
           ["Preferred time", booking.preferred_time],
           ["Full issue description", booking.description, true],
         ]);
+        currentVesselSection = createVesselDetailsSection();
+        renderVesselSection("loading");
         appendDetailSection("Booking Information", [
           ["Booking Reference", booking.id, true],
           ["Booking status", booking.status],
           ["Submission date", formatDate(booking.created_at)],
         ]);
         detailsDialog.showModal();
+        loadBookingVessel(currentDetailBooking, requestSequence);
+      }
+
+      function addVesselEquipmentRow(list) {
+        vesselEquipmentItemCount += 1;
+        const row = document.createElement("div");
+        row.className = "vessel-equipment-row";
+        row.innerHTML = `
+          <label class="vessel-form-field">
+            Equipment name / type
+            <input data-equipment-name type="text" placeholder="e.g. Main Engine" />
+          </label>
+          <label class="vessel-form-field">
+            Model / serial number
+            <input data-equipment-model type="text" placeholder="Model or serial number" />
+          </label>
+          <label class="vessel-form-field">
+            Specifications
+            <input data-equipment-specifications type="text" placeholder="e.g. 500 kW, 1,800 RPM" />
+          </label>
+          <label class="vessel-form-field">
+            Notes
+            <textarea data-equipment-notes rows="2" placeholder="Optional notes"></textarea>
+          </label>
+          <button class="vessel-equipment-remove" type="button">Remove equipment</button>`;
+        row.querySelector(".vessel-equipment-remove").addEventListener("click", () => {
+          row.remove();
+        });
+        list.append(row);
+      }
+
+      function openVesselRegistrationForm() {
+        const booking = currentDetailBooking;
+        if (
+          !booking
+          || !authenticatedUserId
+          || booking.vessel_id
+          || currentVesselRecord
+          || processingVesselBookingIds.has(String(booking.id))
+        ) {
+          return;
+        }
+
+        const registerButton = currentVesselSection.actions.querySelector("button");
+        if (registerButton) {
+          registerButton.hidden = true;
+        }
+
+        const form = document.createElement("form");
+        form.className = "vessel-registration-form";
+        form.innerHTML = `
+          <h3>Register New Vessel</h3>
+          <div class="vessel-form-grid">
+            <label class="vessel-form-field">
+              Vessel name <span aria-hidden="true">*</span>
+              <input name="vessel_name" type="text" required autocomplete="off" />
+            </label>
+            <label class="vessel-form-field">
+              Registration number
+              <input name="registration_number" type="text" readonly required />
+            </label>
+            <label class="vessel-form-field">
+              Owner name
+              <input name="owner_name" type="text" autocomplete="name" />
+            </label>
+            <label class="vessel-form-field">
+              Owner contact
+              <input name="owner_contact" type="text" autocomplete="tel" />
+            </label>
+            <label class="vessel-form-field">
+              Vessel type
+              <select name="vessel_type">
+                <option value="">Select vessel type</option>
+                <option>Tug Boat</option>
+                <option>Supply Vessel</option>
+                <option>Crew Boat</option>
+                <option>Offshore Support Vessel</option>
+                <option>Landing Craft</option>
+                <option>Barge</option>
+                <option>Workboat</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label class="vessel-form-field">
+              Length (m)
+              <input name="length_m" type="number" min="0.01" step="0.01" inputmode="decimal" />
+            </label>
+            <label class="vessel-form-field">
+              Gross tonnage / displacement
+              <input name="gross_tonnage" type="number" min="0" step="0.01" inputmode="decimal" />
+            </label>
+            <label class="vessel-form-field">
+              Engine details
+              <input name="engine_details" type="text" />
+            </label>
+            <label class="vessel-form-field">
+              Serial number
+              <input name="serial_number" type="text" />
+            </label>
+            <label class="vessel-form-field is-wide">
+              Pumps
+              <textarea name="pumps" rows="2"></textarea>
+            </label>
+            <div class="vessel-form-field is-wide">
+              <span class="detail-label">Equipment (optional)</span>
+              <div class="vessel-equipment-list"></div>
+              <button class="vessel-equipment-add" type="button">+ Add Equipment</button>
+            </div>
+          </div>
+          <p class="vessel-feedback is-error" role="alert" hidden></p>
+          <div class="vessel-form-actions">
+            <button class="vessel-action-button vessel-registration-cancel" type="button">Cancel</button>
+            <button class="vessel-action-button is-primary" type="submit">Save Vessel</button>
+          </div>`;
+
+        const registrationNumber = form.elements.namedItem("registration_number");
+        const ownerName = form.elements.namedItem("owner_name");
+        const ownerContact = form.elements.namedItem("owner_contact");
+        const equipmentList = form.querySelector(".vessel-equipment-list");
+        const errorMessage = form.querySelector('[role="alert"]');
+        const submitButton = form.querySelector('button[type="submit"]');
+        registrationNumber.value = booking.vessel_registration_number || "";
+        ownerName.value = booking.requester_name || "";
+        ownerContact.value = booking.requester_phone || "";
+        vesselEquipmentItemCount = 0;
+        addVesselEquipmentRow(equipmentList);
+        form.querySelector(".vessel-equipment-add").addEventListener("click", () => {
+          addVesselEquipmentRow(equipmentList);
+        });
+        form.querySelector(".vessel-registration-cancel").addEventListener("click", () => {
+          renderVesselSection("unregistered");
+        });
+
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          errorMessage.hidden = true;
+          if (!form.reportValidity()) {
+            return;
+          }
+
+          const vesselName = form.elements.namedItem("vessel_name").value.trim();
+          if (!vesselName) {
+            form.elements.namedItem("vessel_name").setCustomValidity("Enter a vessel name.");
+            form.reportValidity();
+            form.elements.namedItem("vessel_name").setCustomValidity("");
+            return;
+          }
+          if (!authenticatedUserId || !currentDetailBooking) {
+            errorMessage.textContent = "Your sign-in could not be verified. Please reload and try again.";
+            errorMessage.hidden = false;
+            return;
+          }
+
+          const currentBooking = currentDetailBooking;
+          const bookingId = String(currentBooking.id);
+          const submitSequence = detailLoadSequence;
+          const equipment = [...equipmentList.querySelectorAll(".vessel-equipment-row")]
+            .map((row) => ({
+              name: row.querySelector("[data-equipment-name]").value.trim(),
+              model_serial: row.querySelector("[data-equipment-model]").value.trim(),
+              specifications: row.querySelector("[data-equipment-specifications]").value.trim(),
+              notes: row.querySelector("[data-equipment-notes]").value.trim(),
+            }))
+            .filter((item) =>
+              item.name || item.model_serial || item.specifications || item.notes,
+            );
+          const optionalNumber = (name) => {
+            const value = form.elements.namedItem(name).value;
+            return value === "" ? null : Number(value);
+          };
+          const vessel = {
+            vessel_name: vesselName,
+            registration_number: currentBooking.vessel_registration_number,
+            vessel_type: form.elements.namedItem("vessel_type").value || null,
+            owner_name: ownerName.value.trim() || currentBooking.requester_name || "OBM Technic",
+            owner_contact: ownerContact.value.trim() || null,
+            length_m: optionalNumber("length_m"),
+            gross_tonnage: optionalNumber("gross_tonnage"),
+            engine_details: form.elements.namedItem("engine_details").value.trim() || null,
+            serial_number: form.elements.namedItem("serial_number").value.trim() || null,
+            pumps: form.elements.namedItem("pumps").value.trim() || null,
+            equipment,
+            created_by: authenticatedUserId,
+          };
+
+          submitButton.disabled = true;
+          submitButton.setAttribute("aria-busy", "true");
+          processingVesselBookingIds.add(bookingId);
+          try {
+            const { data, error } = await supabaseClient
+              .from("vessels")
+              .insert(vessel)
+              .select("id, vessel_name, registration_number, vessel_type, length_m, gross_tonnage, owner_name, owner_contact, equipment, engine_details, serial_number, pumps")
+              .single();
+
+            if (error) {
+              if (error.code === "23505") {
+                const { data: existingVessel, error: lookupError } = await supabaseClient
+                  .from("vessels")
+                  .select("id, vessel_name, registration_number, vessel_type, length_m, gross_tonnage, owner_name, owner_contact, equipment, engine_details, serial_number, pumps")
+                  .eq("registration_number", currentBooking.vessel_registration_number)
+                  .maybeSingle();
+                if (lookupError) {
+                  throw lookupError;
+                }
+                if (existingVessel) {
+                  if (submitSequence === detailLoadSequence) {
+                    renderVesselSection(
+                      "registered",
+                      existingVessel,
+                      "A vessel with this registration number already exists. Review it below.",
+                    );
+                  }
+                  return;
+                }
+              }
+              throw error;
+            }
+            if (!data?.id) {
+              throw new Error("The new vessel was saved but its ID was not returned.");
+            }
+
+            if (submitSequence === detailLoadSequence) {
+              renderVesselSection(
+                "registered",
+                data,
+                "Vessel registered. It is not linked to the booking yet.",
+              );
+            }
+          } catch (error) {
+            console.error("Unable to register a vessel from the booking.", error);
+            if (submitSequence === detailLoadSequence) {
+              errorMessage.textContent = error.code === "23505"
+                ? "That registration number is already in use. Refresh the booking details to load the existing vessel."
+                : "The vessel could not be registered. Please try again.";
+              errorMessage.hidden = false;
+            }
+          } finally {
+            processingVesselBookingIds.delete(bookingId);
+            submitButton.disabled = false;
+            submitButton.removeAttribute("aria-busy");
+          }
+        });
+
+        currentVesselSection.registrationContainer.replaceChildren(form);
+        form.querySelector('[name="vessel_name"]').focus();
+      }
+
+      async function linkCurrentVesselToBooking() {
+        const booking = currentDetailBooking;
+        const vessel = currentVesselRecord;
+        if (
+          !isAdmin
+          || !authenticatedUserId
+          || !booking
+          || !vessel
+          || booking.vessel_id
+          || processingVesselBookingIds.has(String(booking.id))
+        ) {
+          return;
+        }
+
+        const bookingId = String(booking.id);
+        const requestSequence = detailLoadSequence;
+        const linkButton = currentVesselSection.actions.querySelector("button");
+        processingVesselBookingIds.add(bookingId);
+        if (linkButton) {
+          linkButton.disabled = true;
+          linkButton.setAttribute("aria-busy", "true");
+          linkButton.textContent = "Linking Vessel…";
+        }
+        setVesselFeedback("", false);
+
+        try {
+          const { error } = await supabaseClient.rpc("link_booking_vessel_for_admin", {
+            p_booking_id: booking.id,
+            p_vessel_id: vessel.id,
+          });
+          if (error) {
+            throw error;
+          }
+
+          bookings = bookings.map((item) =>
+            String(item.id) === bookingId
+              ? { ...item, vessel_id: vessel.id }
+              : item,
+          );
+          renderBookings();
+          if (
+            requestSequence === detailLoadSequence
+            && String(currentDetailBooking?.id) === bookingId
+          ) {
+            currentDetailBooking = { ...currentDetailBooking, vessel_id: vessel.id };
+            renderVesselSection("linked", vessel, "Vessel linked to this booking.");
+          }
+        } catch (error) {
+          console.error("Unable to link vessel to booking.", error);
+          if (
+            requestSequence === detailLoadSequence
+            && String(currentDetailBooking?.id) === bookingId
+          ) {
+            renderVesselSection(
+              "registered",
+              vessel,
+              "The vessel could not be linked. Verify the registration match and RPC availability, then try again.",
+            );
+            setVesselFeedback(
+              "The vessel could not be linked. Verify the registration match and RPC availability, then try again.",
+              true,
+            );
+          }
+        } finally {
+          processingVesselBookingIds.delete(bookingId);
+          if (linkButton) {
+            linkButton.disabled = false;
+            linkButton.removeAttribute("aria-busy");
+          }
+        }
       }
 
       function updateQuoteTotal() {
@@ -1871,6 +2551,10 @@
                   "aria-label",
                   `${button.textContent} booking`,
                 );
+                if (nextStatus === "approved" && !booking.vessel_id) {
+                  button.disabled = true;
+                  button.title = "Link a registered vessel before approving this booking.";
+                }
                 button.addEventListener("click", () => {
                   updateBookingStatus(booking, nextStatus, button);
                 });
@@ -1958,12 +2642,32 @@
         bookingTableBody.replaceChildren(...rows);
       }
 
+      async function hasMatchingLinkedVessel(booking) {
+        if (!booking.vessel_id) {
+          return false;
+        }
+
+        const { data, error } = await supabaseClient
+          .from("vessels")
+          .select("id, registration_number")
+          .eq("id", booking.vessel_id)
+          .maybeSingle();
+        if (error) {
+          throw error;
+        }
+        return Boolean(
+          data
+          && data.registration_number === booking.vessel_registration_number,
+        );
+      }
+
       async function updateBookingStatus(booking, nextStatus, clickedButton) {
         const bookingId = String(booking.id);
         if (
           !isAdmin
           || !authenticatedUserId
           || String(booking.status || "").toLowerCase() !== "pending"
+          || (nextStatus === "approved" && !booking.vessel_id)
           || processingBookingIds.has(bookingId)
           || clickedButton.disabled
         ) {
@@ -1982,6 +2686,13 @@
         });
 
         try {
+          if (nextStatus === "approved" && !(await hasMatchingLinkedVessel(booking))) {
+            bookingError.textContent =
+              "A matching vessel must be linked before this booking can be approved.";
+            bookingError.hidden = false;
+            return;
+          }
+
           const { data, error } = await supabaseClient
             .from("bookings")
             .update({
