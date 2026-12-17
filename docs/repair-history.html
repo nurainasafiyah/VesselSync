@@ -34,7 +34,7 @@
       }
 
       body {
-        min-width: 1024px;
+        min-width: 0;
         min-height: 100vh;
         margin: 0;
         background: var(--canvas);
@@ -955,14 +955,141 @@
         width: min(100%, 290px);
       }
 
-      .history-filter {
-        height: 38px;
-        padding: 0 11px;
+      .filters-toggle {
+        display: inline-flex;
+        min-height: 38px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 12px;
         border: 1px solid #e3e6ea;
         border-radius: 7px;
         background: #fff;
         color: #59646f;
+        cursor: pointer;
         font-size: 10px;
+        font-weight: 580;
+      }
+
+      .filters-toggle:hover,
+      .filters-toggle[aria-expanded="true"] {
+        border-color: #e1cbcd;
+        color: var(--maroon);
+      }
+
+      .filters-toggle svg {
+        width: 14px;
+        height: 14px;
+        flex: 0 0 auto;
+      }
+
+      .filters-chevron {
+        transition: transform 140ms ease;
+      }
+
+      .filters-toggle[aria-expanded="true"] .filters-chevron {
+        transform: rotate(180deg);
+      }
+
+      .filter-count {
+        display: inline-grid;
+        min-width: 18px;
+        height: 18px;
+        place-items: center;
+        padding: 0 5px;
+        border-radius: 20px;
+        background: #f8eeee;
+        color: var(--maroon);
+        font-size: 9px;
+        font-weight: 650;
+      }
+
+      .filter-count[hidden],
+      #active-filter-list[hidden],
+      #advanced-filters[hidden] {
+        display: none;
+      }
+
+      .advanced-filters {
+        padding: 16px 18px;
+        border-bottom: 1px solid #eceef1;
+        background: #fcfcfd;
+      }
+
+      .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .filter-field {
+        display: grid;
+        min-width: 0;
+        gap: 6px;
+        color: #66717d;
+        font-size: 9px;
+        font-weight: 620;
+      }
+
+      .filter-field select,
+      .filter-field input {
+        width: 100%;
+        min-width: 0;
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid #e3e6ea;
+        border-radius: 7px;
+        background: #fff;
+        color: #46515c;
+        font-size: 10px;
+      }
+
+      .filter-panel-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 13px;
+      }
+
+      .clear-filters {
+        min-height: 32px;
+        padding: 0 10px;
+        border: 1px solid #eadcdd;
+        border-radius: 6px;
+        background: #fff;
+        color: var(--maroon);
+        cursor: pointer;
+        font-size: 9px;
+        font-weight: 600;
+      }
+
+      .clear-filters:hover:not(:disabled) {
+        background: #fbf5f5;
+      }
+
+      .clear-filters:disabled {
+        color: #929aa4;
+        cursor: default;
+        opacity: 0.7;
+      }
+
+      .filter-feedback {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        padding: 12px 18px 0;
+      }
+
+      .active-filter-chip {
+        display: inline-flex;
+        min-height: 24px;
+        align-items: center;
+        padding: 0 9px;
+        border: 1px solid #eee3e4;
+        border-radius: 20px;
+        background: #fcf7f7;
+        color: #785158;
+        font-size: 9px;
+        font-weight: 560;
       }
 
       .recurring-badge {
@@ -1039,6 +1166,131 @@
 
         .history-toolbar .search-wrap {
           flex: 1 1 100%;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .repair-history-page .sidebar {
+          position: static;
+          inset: auto;
+          width: auto;
+          border-right: 0;
+          border-bottom: 1px solid #e9ebef;
+        }
+
+        .brand-lockup {
+          padding: 12px 16px;
+        }
+
+        .nav-label {
+          display: none;
+        }
+
+        .primary-nav {
+          display: flex;
+          gap: 4px;
+          padding: 0 10px 8px;
+          overflow-x: auto;
+        }
+
+        .primary-nav .nav-item {
+          width: auto;
+          min-width: max-content;
+          flex: 0 0 auto;
+        }
+
+        .sidebar-bottom {
+          display: flex;
+          gap: 0;
+          margin-top: 0;
+          padding: 0 10px 8px;
+        }
+
+        .workspace-card {
+          display: none;
+        }
+
+        .logout-link {
+          width: auto;
+          min-height: 34px;
+          margin-left: auto;
+        }
+
+        .repair-history-page .main-area {
+          margin-left: 0;
+        }
+
+        .repair-history-page .main-content {
+          padding: 20px 16px 36px;
+        }
+
+        .topbar {
+          align-items: flex-start;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+
+        .topbar-actions {
+          gap: 8px;
+          margin-left: auto;
+        }
+
+        .today-label {
+          display: none;
+        }
+
+        .table-toolbar {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .history-toolbar {
+          width: 100%;
+        }
+
+        .history-toolbar .search-wrap {
+          width: 100%;
+        }
+
+        .filters-toggle {
+          width: 100%;
+        }
+
+        .filter-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .table-footer {
+          align-items: flex-start;
+          flex-wrap: wrap;
+          padding-block: 11px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .repair-history-page .main-content {
+          padding-inline: 12px;
+        }
+
+        .table-toolbar,
+        .advanced-filters {
+          padding-inline: 13px;
+        }
+
+        .filter-feedback {
+          padding-inline: 13px;
+        }
+
+        .filter-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .topbar-actions {
+          gap: 6px;
+        }
+
+        .user-details {
+          display: none;
         }
       }
 
@@ -1516,15 +1768,53 @@
                   </svg>
                   <input class="search-input" id="repair-search" type="search" autocomplete="off" placeholder="Search vessel, fault, or registration..." aria-label="Search repair history" aria-controls="repair-table-body" />
                 </div>
-                <select class="history-filter" id="issue-filter" aria-label="Filter repair issues">
-                  <option value="all">All Repairs</option>
-                  <option value="recurring">Recurring Issues Only</option>
-                </select>
-                <select class="history-filter" id="status-filter" aria-label="Filter by repair status">
-                  <option value="all">All Statuses</option>
-                </select>
+                <button
+                  class="filters-toggle"
+                  id="filters-toggle"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="advanced-filters"
+                >
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M3 5h14M5.5 10h9M8 15h4" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" />
+                  </svg>
+                  Filters
+                  <span class="filter-count" id="active-filter-count" hidden></span>
+                  <svg class="filters-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+                  </svg>
+                </button>
               </div>
             </div>
+            <div class="filter-feedback" id="active-filter-list" aria-live="polite" aria-label="Active filters" hidden></div>
+            <section class="advanced-filters" id="advanced-filters" aria-label="Advanced filters" hidden>
+              <div class="filter-grid">
+                <label class="filter-field" for="status-filter">
+                  <span>Repair Status</span>
+                  <select id="status-filter">
+                    <option value="all">All Statuses</option>
+                  </select>
+                </label>
+                <label class="filter-field" for="issue-filter">
+                  <span>Recurring Issue</span>
+                  <select id="issue-filter">
+                    <option value="all">All Repairs</option>
+                    <option value="recurring">Recurring Issues Only</option>
+                  </select>
+                </label>
+                <label class="filter-field" for="start-date-filter">
+                  <span>Start Date</span>
+                  <input id="start-date-filter" type="date" />
+                </label>
+                <label class="filter-field" for="end-date-filter">
+                  <span>End Date</span>
+                  <input id="end-date-filter" type="date" />
+                </label>
+              </div>
+              <div class="filter-panel-actions">
+                <button class="clear-filters" id="clear-history-filters" type="button" disabled>Clear All</button>
+              </div>
+            </section>
             <div class="table-scroll">
               <table class="vessel-table">
                 <thead>
@@ -1960,6 +2250,13 @@
       const repairSearch = document.querySelector("#repair-search");
       const issueFilter = document.querySelector("#issue-filter");
       const statusFilter = document.querySelector("#status-filter");
+      const startDateFilter = document.querySelector("#start-date-filter");
+      const endDateFilter = document.querySelector("#end-date-filter");
+      const filtersToggle = document.querySelector("#filters-toggle");
+      const advancedFilters = document.querySelector("#advanced-filters");
+      const activeFilterList = document.querySelector("#active-filter-list");
+      const activeFilterCount = document.querySelector("#active-filter-count");
+      const clearHistoryFilters = document.querySelector("#clear-history-filters");
       const historyResults = document.querySelector("#history-results");
       const repairCount = document.querySelector("#repair-count");
       let repairRecords = [];
@@ -2010,11 +2307,41 @@
         }
       }
 
+      function renderActiveFilterIndicators() {
+        const activeFilters = [];
+        if (statusFilter.value !== "all") {
+          activeFilters.push(`Status: ${statusFilter.selectedOptions[0]?.textContent || statusFilter.value}`);
+        }
+        if (issueFilter.value === "recurring") {
+          activeFilters.push("Recurring issues");
+        }
+        if (startDateFilter.value) {
+          activeFilters.push(`From ${formatRepairDate(startDateFilter.value)}`);
+        }
+        if (endDateFilter.value) {
+          activeFilters.push(`Through ${formatRepairDate(endDateFilter.value)}`);
+        }
+
+        activeFilterList.replaceChildren(...activeFilters.map((label) => {
+          const chip = document.createElement("span");
+          chip.className = "active-filter-chip";
+          chip.textContent = label;
+          return chip;
+        }));
+        activeFilterList.hidden = activeFilters.length === 0;
+        activeFilterCount.textContent = String(activeFilters.length);
+        activeFilterCount.hidden = activeFilters.length === 0;
+        clearHistoryFilters.disabled = activeFilters.length === 0;
+      }
+
       function renderRepairHistory() {
         const query = repairSearch.value.trim().toLocaleLowerCase();
         const recurringOnly = issueFilter.value === "recurring";
         const selectedStatus = statusFilter.value.toLocaleLowerCase();
+        const startDate = startDateFilter.value;
+        const endDate = endDateFilter.value;
         const issueCounts = new Map();
+        renderActiveFilterIndicators();
 
         repairRecords.forEach((repair) => {
           const fault = normalizeFault(repair.repair_title);
@@ -2039,7 +2366,16 @@
           ].some((value) => String(value || "").toLocaleLowerCase().includes(query));
           const matchesStatus = selectedStatus === "all" ||
             String(repair.status || "").toLocaleLowerCase() === selectedStatus;
-          return matchesQuery && matchesStatus && (!recurringOnly || isRecurring);
+          const repairDate = String(repair.repair_date || "").slice(0, 10);
+          const matchesDateRange = (!startDate && !endDate) || Boolean(
+            repairDate &&
+            (!startDate || repairDate >= startDate) &&
+            (!endDate || repairDate <= endDate),
+          );
+          return matchesQuery &&
+            matchesStatus &&
+            (!recurringOnly || isRecurring) &&
+            matchesDateRange;
         });
 
         if (matchingRecords.length === 0) {
@@ -2200,9 +2536,25 @@
         if (button) deleteRepair(button);
       });
 
+      filtersToggle.addEventListener("click", () => {
+        const isExpanded = filtersToggle.getAttribute("aria-expanded") === "true";
+        advancedFilters.hidden = isExpanded;
+        filtersToggle.setAttribute("aria-expanded", String(!isExpanded));
+      });
+
+      clearHistoryFilters.addEventListener("click", () => {
+        statusFilter.value = "all";
+        issueFilter.value = "all";
+        startDateFilter.value = "";
+        endDateFilter.value = "";
+        renderRepairHistory();
+      });
+
       repairSearch.addEventListener("input", renderRepairHistory);
       issueFilter.addEventListener("change", renderRepairHistory);
       statusFilter.addEventListener("change", renderRepairHistory);
+      startDateFilter.addEventListener("change", renderRepairHistory);
+      endDateFilter.addEventListener("change", renderRepairHistory);
       initializeLogoutButtons();
       initializeProtectedPage().then((authenticatedProfile) => {
         if (authenticatedProfile) {
