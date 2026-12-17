@@ -1174,7 +1174,13 @@
           </div>
           <div class="form-field">
             <label for="schedule-recurrence">Recurrence</label>
-            <input id="schedule-recurrence" name="recurrence" type="text" maxlength="120" required />
+            <select id="schedule-recurrence" name="recurrence" required>
+              <option value="">Select recurrence</option>
+              <option value="one_time">One time</option>
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="yearly">Yearly</option>
+            </select>
           </div>
           <div class="form-field">
             <label for="schedule-first-due">First Due Date</label>
@@ -1214,7 +1220,20 @@
           </div>
           <div class="form-field">
             <label for="occurrence-status">Status</label>
-            <input id="occurrence-status" name="status" type="text" maxlength="80" required />
+            <select id="occurrence-status" name="status" required>
+              <option value="">Select status</option>
+              <option value="scheduled">Scheduled</option>
+              <option value="in_progress">In progress</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="occurrence-assigned-to">Assigned To (optional)</label>
+            <select id="occurrence-assigned-to" disabled aria-describedby="occurrence-assigned-help">
+              <option value="">Unassigned</option>
+            </select>
+            <small id="occurrence-assigned-help">Staff assignment is not available yet.</small>
           </div>
           <div class="form-field">
             <label for="occurrence-started-at">Started At</label>
@@ -1225,15 +1244,11 @@
             <input id="occurrence-completed-at" name="completed_at" type="datetime-local" />
           </div>
           <div class="form-field full-width">
-            <label for="occurrence-repair-id">Repair ID (optional)</label>
-            <input
-              id="occurrence-repair-id"
-              name="repair_id"
-              type="text"
-              inputmode="text"
-              pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-              title="Enter a valid repair UUID or leave this blank."
-            />
+            <label for="occurrence-repair-id">Repair (optional)</label>
+            <select id="occurrence-repair-id" name="repair_id">
+              <option value="">No linked repair</option>
+            </select>
+            <small id="occurrence-repair-help">Select a schedule to see repairs for its vessel.</small>
           </div>
           <div class="form-field full-width">
             <label for="occurrence-notes">Completion Notes</label>
@@ -1256,9 +1271,11 @@
       const schedules = [];
       const occurrences = [];
       const vessels = [];
+      const repairs = [];
       let isAdmin = false;
       let authenticatedUserId = "";
       let toastTimeout;
+      let repairOptionsUnavailable = false;
 
       const scheduleTableBody = document.querySelector("#schedule-table-body");
       const occurrenceTableBody = document.querySelector("#occurrence-table-body");
@@ -1398,11 +1415,56 @@
         scheduleVesselSelect.innerHTML = vessels.map((vessel) => `
           <option value="${escapeHtml(vessel.id)}">${escapeHtml(vessel.vessel_name || "Unnamed vessel")}</option>
         `).join("");
+      }
 
+      function renderOccurrenceScheduleOptions(selectedScheduleId = "") {
         const occurrenceScheduleSelect = document.querySelector("#occurrence-schedule");
-        occurrenceScheduleSelect.innerHTML = schedules.map((schedule) => `
-          <option value="${escapeHtml(schedule.id)}">${escapeHtml(getVesselName(schedule))} — ${escapeHtml(schedule.title)}</option>
-        `).join("");
+        const availableSchedules = schedules.filter((schedule) =>
+          schedule.is_active || schedule.id === selectedScheduleId,
+        );
+        occurrenceScheduleSelect.innerHTML = `
+          <option value="">Select schedule</option>
+          ${availableSchedules.map((schedule) => `
+            <option value="${escapeHtml(schedule.id)}">${escapeHtml(getVesselName(schedule))} — ${escapeHtml(schedule.title)}</option>
+          `).join("")}`;
+        occurrenceScheduleSelect.value = selectedScheduleId;
+        if (!selectedScheduleId && availableSchedules.length > 0) {
+          occurrenceScheduleSelect.value = availableSchedules[0].id;
+        }
+      }
+
+      function renderRepairOptions(selectedRepairId = "") {
+        const repairSelect = document.querySelector("#occurrence-repair-id");
+        const repairHelp = document.querySelector("#occurrence-repair-help");
+        const selectedSchedule = schedules.find((schedule) =>
+          schedule.id === document.querySelector("#occurrence-schedule").value,
+        );
+        const matchingRepairs = repairs.filter((repair) =>
+          selectedSchedule && repair.vessel_id === selectedSchedule.vessel_id,
+        );
+        const selectedRepair = repairs.find((repair) => repair.id === selectedRepairId);
+        const options = matchingRepairs.map((repair) => `
+          <option value="${escapeHtml(repair.id)}">${escapeHtml(repair.repair_title || "Untitled repair")} · ${escapeHtml(formatDate(repair.repair_date))}</option>
+        `);
+
+        if (selectedRepairId && !matchingRepairs.some((repair) => repair.id === selectedRepairId)) {
+          const label = selectedRepair
+            ? `Existing linked repair — ${selectedRepair.repair_title || "Untitled repair"} (${formatDate(selectedRepair.repair_date)}; different vessel)`
+            : "Existing linked repair — details unavailable";
+          options.unshift(`<option value="${escapeHtml(selectedRepairId)}">${escapeHtml(label)}</option>`);
+        }
+
+        repairSelect.innerHTML = `<option value="">No linked repair</option>${options.join("")}`;
+        repairSelect.value = selectedRepairId;
+        if (repairOptionsUnavailable) {
+          repairHelp.textContent = "Existing repairs could not be loaded. Any current repair link is preserved unless changed.";
+        } else if (!selectedSchedule) {
+          repairHelp.textContent = "Select a schedule to see repairs for its vessel.";
+        } else if (matchingRepairs.length === 0) {
+          repairHelp.textContent = "No existing repairs were found for this vessel.";
+        } else {
+          repairHelp.textContent = "Only repairs for the selected schedule's vessel are shown.";
+        }
       }
 
       function renderScheduleLoading() {
@@ -1562,12 +1624,28 @@
         }, 3600);
       }
 
+      async function loadRepairOptions() {
+        const allRepairs = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data, error } = await supabaseClient
+            .from("repairs")
+            .select("id, vessel_id, repair_title, repair_date")
+            .order("repair_date", { ascending: false })
+            .order("id", { ascending: true })
+            .range(offset, offset + 999);
+          if (error) return { data: null, error };
+          allRepairs.push(...(data || []));
+          if (!data || data.length < 1000) break;
+        }
+        return { data: allRepairs, error: null };
+      }
+
       async function loadMaintenanceData() {
         renderScheduleLoading();
         renderOccurrenceLoading();
         document.querySelector("#vessel-error").hidden = true;
 
-        const [scheduleResult, occurrenceResult, vesselResult] = await Promise.all([
+        const [scheduleResult, occurrenceResult, vesselResult, repairResult] = await Promise.all([
           supabaseClient
             .from("maintenance_schedules")
             .select("id, vessel_id, equipment_name, equipment_model_serial, title, description, recurrence, first_due_date, is_active, updated_at, vessel:vessels(id, vessel_name, registration_number)")
@@ -1580,6 +1658,7 @@
             .from("vessels")
             .select("id, vessel_name, registration_number")
             .order("vessel_name"),
+          isAdmin ? loadRepairOptions() : Promise.resolve({ data: [], error: null }),
         ]);
 
         let hasDataError = false;
@@ -1619,9 +1698,18 @@
           }
         }
 
+        if (repairResult.error) {
+          console.error("Unable to load repairs for maintenance occurrences.", repairResult.error);
+          repairs.splice(0, repairs.length);
+          repairOptionsUnavailable = true;
+        } else {
+          repairs.splice(0, repairs.length, ...(repairResult.data || []));
+          repairOptionsUnavailable = false;
+        }
+
         renderScheduleOptions();
         document.querySelector("#add-schedule").disabled = vessels.length === 0;
-        document.querySelector("#add-occurrence").disabled = schedules.length === 0;
+        document.querySelector("#add-occurrence").disabled = !schedules.some((schedule) => schedule.is_active);
         if (!scheduleResult.error) renderSchedules();
         if (!occurrenceResult.error) renderOccurrences();
         if (hasDataError) setSummaryUnavailable();
@@ -1661,11 +1749,13 @@
       }
 
       function openNewOccurrence() {
-        if (!isAdmin || schedules.length === 0) return;
+        if (!isAdmin || !schedules.some((schedule) => schedule.is_active)) return;
         occurrenceForm.reset();
         document.querySelector("#occurrence-id").value = "";
         document.querySelector("#occurrence-dialog-title").textContent = "New Occurrence";
         document.querySelector("#save-occurrence").textContent = "Save Occurrence";
+        renderOccurrenceScheduleOptions();
+        renderRepairOptions();
         setFormError(document.querySelector("#occurrence-form-error"), "");
         occurrenceDialog.showModal();
       }
@@ -1676,12 +1766,12 @@
         document.querySelector("#occurrence-id").value = occurrence.id;
         document.querySelector("#occurrence-dialog-title").textContent = "Edit Occurrence";
         document.querySelector("#save-occurrence").textContent = "Save Changes";
-        document.querySelector("#occurrence-schedule").value = occurrence.schedule_id;
+        renderOccurrenceScheduleOptions(occurrence.schedule_id);
         document.querySelector("#occurrence-due-date").value = occurrence.due_date || "";
         document.querySelector("#occurrence-status").value = occurrence.status || "";
         document.querySelector("#occurrence-started-at").value = toDateTimeLocal(occurrence.started_at);
         document.querySelector("#occurrence-completed-at").value = toDateTimeLocal(occurrence.completed_at);
-        document.querySelector("#occurrence-repair-id").value = occurrence.repair_id || "";
+        renderRepairOptions(occurrence.repair_id || "");
         document.querySelector("#occurrence-notes").value = occurrence.completion_notes || "";
         setFormError(document.querySelector("#occurrence-form-error"), "");
         occurrenceDialog.showModal();
@@ -1811,6 +1901,9 @@
       scheduleVesselFilter.addEventListener("change", renderSchedules);
       scheduleForm.addEventListener("submit", saveSchedule);
       occurrenceForm.addEventListener("submit", saveOccurrence);
+      document.querySelector("#occurrence-schedule").addEventListener("change", () => {
+        renderRepairOptions();
+      });
 
       document.querySelectorAll("[data-close-dialog]").forEach((button) => {
         button.addEventListener("click", () => button.closest("dialog").close());
