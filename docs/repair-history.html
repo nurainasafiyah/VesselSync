@@ -2087,6 +2087,11 @@
                 <td><span class="repair-status" data-status="${escapeHistoryHtml(status.toLocaleLowerCase())}">${escapeHistoryHtml(status)}</span></td>
                 <td>${escapeHistoryHtml(formatRepairDate(repair.repair_date))}</td>
                 <td>
+                  <a
+                    class="view-button"
+                    href="repair-job.html?repairId=${encodeURIComponent(String(repair.id))}"
+                    aria-label="Edit repair record for ${escapeHistoryHtml(repair.vessel_name || "this vessel")}"
+                  >Edit</a>
                   ${isAdmin
                     ? `<button class="delete-button" type="button" data-delete-repair="${escapeHistoryHtml(repair.id)}" aria-label="Delete repair record for ${escapeHistoryHtml(repair.vessel_name || "this vessel")}">Delete</button>`
                     : ""}

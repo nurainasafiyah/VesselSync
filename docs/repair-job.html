@@ -471,6 +471,10 @@
         gap: 7px;
       }
 
+      .field[hidden] {
+        display: none;
+      }
+
       .field-full {
         grid-column: 1 / -1;
       }
@@ -914,7 +918,7 @@
               <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path d="m6 3.5 4.5 4.5L6 12.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3" />
               </svg>
-              <strong>Create Repair Job</strong>
+              <strong id="breadcrumb-title">Create Repair Job</strong>
             </nav>
 
             <div class="topbar-actions">
@@ -937,7 +941,7 @@
           <section class="page-heading" aria-labelledby="page-title">
             <p class="page-eyebrow">Repair records</p>
             <h1 id="page-title">Create Repair Job</h1>
-            <p>Record a repair job and link it to a vessel in your fleet.</p>
+            <p id="page-description">Record a repair job and link it to a vessel in your fleet.</p>
           </section>
 
           <section class="form-card" aria-labelledby="form-card-title">
@@ -1029,7 +1033,7 @@
                 <div class="action-buttons">
                   <a class="button button-secondary" id="cancel-link" href="vessel-profile.html">Cancel</a>
                   <button class="button button-primary" type="submit">
-                    Save Record
+                    <span id="submit-label">Save Record</span>
                     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                       <path d="m4.5 10 3.5 3.5 7.5-7.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" />
                     </svg>
@@ -1047,7 +1051,7 @@
         <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.4" />
         <path d="m6.8 10.2 2.1 2.1 4.4-4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
       </svg>
-      <span>Repair record created successfully.</span>
+      <span id="success-toast-message">Repair record created successfully.</span>
     </div>
 
     <div class="toast toast-error" id="error-toast" role="alert" aria-live="assertive" hidden>
@@ -1059,9 +1063,17 @@
     <script>
       const repairForm = document.querySelector("#repair-form");
       const successToast = document.querySelector("#success-toast");
+      const successToastMessage = document.querySelector("#success-toast-message");
       const errorToast = document.querySelector("#error-toast");
       const errorToastMessage = document.querySelector("#error-toast-message");
       const submitButton = repairForm.querySelector('button[type="submit"]');
+      const pageTitle = document.querySelector("#page-title");
+      const pageDescription = document.querySelector("#page-description");
+      const breadcrumbTitle = document.querySelector("#breadcrumb-title");
+      const submitLabel = document.querySelector("#submit-label");
+      const repairSearchParams = new URLSearchParams(window.location.search);
+      const repairId = repairSearchParams.get("repairId");
+      const isEditMode = repairSearchParams.has("repairId");
       const vesselSelect = document.querySelector("#vessel-select");
       const repairTitleInput = document.querySelector("#repair-title");
       const repairDescriptionInput = document.querySelector("#repair-description");
@@ -1072,6 +1084,20 @@
       const lineItemsList = document.querySelector("#line-items-list");
       const subtotalOutput = document.querySelector("#repair-subtotal");
       const estimatedTotalOutput = document.querySelector("#repair-estimated-total");
+      let isSaving = false;
+
+      jobStatusInput.closest(".field").hidden = !isEditMode;
+      jobStatusInput.required = isEditMode;
+
+      if (isEditMode) {
+        pageTitle.textContent = "Edit Repair Record";
+        breadcrumbTitle.textContent = "Edit Repair Record";
+        pageDescription.textContent = "Update the repair record and its quotation details.";
+        submitLabel.textContent = "Save Changes";
+        successToastMessage.textContent = "Repair record updated successfully.";
+        document.querySelector("#cancel-link").href = "repair-history.html";
+        submitButton.disabled = true;
+      }
 
       function formatMoney(amount) {
         return new Intl.NumberFormat("en-MY", {
@@ -1085,10 +1111,11 @@
         lineItemsList.querySelectorAll(".line-item").forEach((row) => {
           const quantity = Number(row.querySelector("[data-line-quantity]").value) || 0;
           const unitCost = Number(row.querySelector("[data-line-unit-cost]").value) || 0;
-          const total = quantity * unitCost;
+          const total = Math.round(quantity * unitCost * 100) / 100;
           subtotal += total;
           row.querySelector("[data-line-total]").textContent = formatMoney(total);
         });
+        subtotal = Math.round(subtotal * 100) / 100;
         subtotalOutput.textContent = formatMoney(subtotal);
         estimatedTotalOutput.textContent = formatMoney(subtotal);
       }
@@ -1099,7 +1126,7 @@
         row.innerHTML = `
           <div class="field"><label>Item / Part Description</label><input data-line-description type="text" placeholder="e.g. Fuel filter" /></div>
           <div class="field"><label>Model / Spec</label><input data-line-model type="text" placeholder="Part number or spec" /></div>
-          <div class="field"><label>Quantity</label><input data-line-quantity type="number" min="0" step="any" value="1" /></div>
+          <div class="field"><label>Quantity</label><input data-line-quantity type="number" min="0.01" step="any" value="1" /></div>
           <div class="field"><label>Unit Cost (RM)</label><input data-line-unit-cost type="number" min="0" step="0.01" placeholder="0.00" /></div>
           <div class="field"><label>Line Total</label><span class="line-total" data-line-total>RM 0.00</span></div>
           <button class="line-item-remove" type="button" aria-label="Remove line item">Remove</button>`;
@@ -1177,12 +1204,12 @@
           message: "Repair date is required",
           isValid: (input) => input.value.length > 0 && input.validity.valid,
         },
-        {
+        ...(isEditMode ? [{
           input: document.querySelector("#job-status"),
           error: document.querySelector("#status-error"),
           message: "Job status is required",
           isValid: (input) => input.value.length > 0,
-        },
+        }] : []),
       ];
 
       function validateField(field) {
@@ -1209,39 +1236,133 @@
       });
 
       async function loadVessels() {
-        const { data: vessels, error } = await supabaseClient
-          .from("vessels")
-          .select("id, vessel_name, registration_number")
-          .order("vessel_name");
+        try {
+          const { data: vessels, error } = await supabaseClient
+            .from("vessels")
+            .select("id, vessel_name, registration_number")
+            .order("vessel_name");
 
-        if (error) {
-          console.error("Unable to load vessels for repair creation.", error);
+          if (error) throw error;
+
+          vesselSelect.innerHTML = '<option value="" selected disabled>Select a vessel</option>';
+          vessels.forEach((vessel) => {
+            const option = document.createElement("option");
+            option.value = vessel.id;
+            option.textContent = `${vessel.vessel_name} (${vessel.registration_number})`;
+            option.dataset.name = vessel.vessel_name;
+            option.dataset.registration = vessel.registration_number;
+            vesselSelect.append(option);
+          });
+          return true;
+        } catch (error) {
+          console.error("Unable to load vessels for the repair form.", error);
           vesselSelect.innerHTML = '<option value="">Vessels could not be loaded</option>';
           vesselSelect.disabled = true;
           showError("Vessels could not be loaded. Please try again.");
-          return;
+          return false;
         }
+      }
 
-        vesselSelect.innerHTML = '<option value="" selected disabled>Select a vessel</option>';
-        vessels.forEach((vessel) => {
-          const option = document.createElement("option");
-          option.value = vessel.id;
-          option.textContent = `${vessel.vessel_name} (${vessel.registration_number})`;
-          option.dataset.name = vessel.vessel_name;
-          option.dataset.registration = vessel.registration_number;
-          vesselSelect.append(option);
-        });
+      async function loadRepairRecord() {
+        try {
+          const { data: repair, error } = await supabaseClient
+            .from("repairs")
+            .select("id, vessel_id, repair_title, repair_description, repair_date, status, line_items, subtotal, estimated_total")
+            .eq("id", repairId)
+            .maybeSingle();
+
+          if (error) throw error;
+          if (!repair) {
+            showError("This repair record could not be found or you do not have permission to view it.");
+            return false;
+          }
+
+          const vesselOption = [...vesselSelect.options].find(
+            (option) => option.value === String(repair.vessel_id),
+          );
+          if (!vesselOption) {
+            showError("The vessel linked to this repair record is unavailable.");
+            return false;
+          }
+
+          vesselSelect.value = String(repair.vessel_id);
+          repairTitleInput.value = repair.repair_title || "";
+          repairDescriptionInput.value = repair.repair_description || "";
+          repairDateInput.value = repair.repair_date
+            ? String(repair.repair_date).slice(0, 10)
+            : "";
+          const existingStatus = repair.status == null ? "" : String(repair.status);
+          const matchingStatus = [...jobStatusInput.options].find(
+            (option) => option.value === existingStatus,
+          );
+          if (!matchingStatus && existingStatus !== "") {
+            jobStatusInput.add(new Option(
+              `Current value: ${existingStatus} (not a standard status)`,
+              existingStatus,
+            ));
+          }
+          if (existingStatus.trim() === "") {
+            jobStatusInput.options[0].textContent =
+              "Existing status is blank — choose a status";
+          }
+          jobStatusInput.value = existingStatus;
+          updateLinkedVessel();
+
+          const lineItems = VesselSyncData.parseJsonArray(repair.line_items)
+            .filter((item) => item && typeof item === "object");
+          lineItemsList.replaceChildren();
+          if (lineItems.length === 0) {
+            addLineItem();
+          } else {
+            lineItems.forEach((item) => {
+              addLineItem();
+              const row = lineItemsList.lastElementChild;
+              row.querySelector("[data-line-description]").value =
+                item.description || item.item_description || "";
+              row.querySelector("[data-line-model]").value = item.model_spec || "";
+              row.querySelector("[data-line-quantity]").value =
+                item.quantity == null ? "" : String(item.quantity);
+              row.querySelector("[data-line-unit-cost]").value =
+                item.unit_cost == null ? "" : String(item.unit_cost);
+            });
+          }
+          recalculateLineItems();
+          return true;
+        } catch (error) {
+          console.error("Unable to load repair record for editing.", error);
+          showError("The repair record could not be loaded. Please try again.");
+          return false;
+        }
       }
 
       let authenticatedProfile;
+      let repairRecordLoaded = !isEditMode;
 
       repairForm.addEventListener("submit", async (event) => {
         event.preventDefault();
+        if (isSaving) return;
         repairForm.dataset.submitted = "true";
         const invalidLineInput = lineItemsList.querySelector('input[type="number"]:invalid');
         if (invalidLineInput) {
-          showError("Quantity and unit cost must be zero or greater.");
+          showError("Quotation quantities must be positive and unit costs cannot be negative.");
           invalidLineInput.focus();
+          return;
+        }
+        const invalidLineRow = [...lineItemsList.querySelectorAll(".line-item")].find((row) => {
+          const description = row.querySelector("[data-line-description]").value.trim();
+          const model = row.querySelector("[data-line-model]").value.trim();
+          const unitCostValue = row.querySelector("[data-line-unit-cost]").value.trim();
+          if (!description && !model && !unitCostValue) return false;
+          const quantity = Number(row.querySelector("[data-line-quantity]").value);
+          const unitCost = unitCostValue === ""
+            ? 0
+            : Number(unitCostValue);
+          return !Number.isFinite(quantity) || quantity <= 0 ||
+            !Number.isFinite(unitCost) || unitCost < 0;
+        });
+        if (invalidLineRow) {
+          showError("Each quotation item must have a positive quantity and a non-negative unit cost.");
+          invalidLineRow.querySelector("[data-line-quantity]").focus();
           return;
         }
         const invalidFields = requiredFields.filter((field) => !validateField(field));
@@ -1253,20 +1374,23 @@
           return;
         }
 
+        isSaving = true;
         submitButton.disabled = true;
         submitButton.setAttribute("aria-busy", "true");
         errorToast.hidden = true;
 
         try {
           if (!authenticatedProfile) {
-            showError("You must be signed in to create a repair record.");
+            showError("You must be signed in to save a repair record.");
             return;
           }
 
           const lineItems = [...lineItemsList.querySelectorAll(".line-item")]
             .map((row) => {
-              const quantity = Number(row.querySelector("[data-line-quantity]").value) || 0;
-              const unitCost = Number(row.querySelector("[data-line-unit-cost]").value) || 0;
+              const quantityValue = row.querySelector("[data-line-quantity]").value.trim();
+              const unitCostValue = row.querySelector("[data-line-unit-cost]").value.trim();
+              const quantity = quantityValue === "" ? 0 : Number(quantityValue);
+              const unitCost = unitCostValue === "" ? 0 : Number(unitCostValue);
               return {
                 description: row.querySelector("[data-line-description]").value.trim(),
                 model_spec: row.querySelector("[data-line-model]").value.trim(),
@@ -1280,53 +1404,91 @@
             lineItems.reduce((sum, item) => sum + item.line_total, 0) * 100,
           ) / 100;
 
-          const { error: insertError } = await supabaseClient.from("repairs").insert({
+          const repairValues = {
             vessel_id: vesselSelect.value,
             repair_title: repairTitleInput.value.trim(),
             repair_description: repairDescriptionInput.value.trim(),
             repair_date: repairDateInput.value,
-            status: jobStatusInput.value,
+            status: isEditMode ? jobStatusInput.value : "Pending",
             line_items: lineItems,
             subtotal,
             estimated_total: subtotal,
-            created_by: authenticatedProfile.user.id,
-          });
+          };
 
-          if (insertError) {
-            console.error("Unable to create repair record.", insertError);
-            showError(
-              insertError.code === "42703" || insertError.code === "PGRST204"
-                ? "The repairs table is missing required Sprint 2 fields. Apply supabase-sprint2-feedback.sql and try again."
-                : "The repair record could not be created. Please try again.",
-            );
-            return;
+          if (isEditMode) {
+            if (!repairRecordLoaded || !repairId) {
+              showError("This repair record is not available to update.");
+              return;
+            }
+
+            const { data, error } = await supabaseClient
+              .from("repairs")
+              .update(repairValues)
+              .eq("id", repairId)
+              .select("id")
+              .maybeSingle();
+
+            if (error) throw error;
+            if (!data) {
+              showError("The repair record was not updated; it may be unavailable or you may not have permission.");
+              return;
+            }
+          } else {
+            const { error: insertError } = await supabaseClient
+              .from("repairs")
+              .insert({
+                ...repairValues,
+                created_by: authenticatedProfile.user.id,
+              });
+
+            if (insertError) {
+              console.error("Unable to create repair record.", insertError);
+              showError(
+                insertError.code === "42703" || insertError.code === "PGRST204"
+                  ? "The repairs table is missing required Sprint 2 fields. Apply supabase-sprint2-feedback.sql and try again."
+                  : "The repair record could not be created. Please try again.",
+              );
+              return;
+            }
           }
 
-          repairForm.reset();
-          lineItemsList.replaceChildren();
-          addLineItem();
-          repairForm.dataset.submitted = "false";
-          requiredFields.forEach((field) => {
-            field.input.removeAttribute("aria-invalid");
-            field.error.textContent = "";
-          });
-          updateLinkedVessel();
+          if (!isEditMode) {
+            repairForm.reset();
+            lineItemsList.replaceChildren();
+            addLineItem();
+            repairForm.dataset.submitted = "false";
+            requiredFields.forEach((field) => {
+              field.input.removeAttribute("aria-invalid");
+              field.error.textContent = "";
+            });
+            updateLinkedVessel();
+          }
           successToast.hidden = false;
           successToast.scrollIntoView({ behavior: "smooth", block: "nearest" });
         } catch (error) {
-          console.error("Unexpected repair creation error.", error);
-          showError("The repair record could not be created. Please try again.");
+          console.error(
+            isEditMode ? "Unable to update repair record." : "Unexpected repair creation error.",
+            error,
+          );
+          showError(isEditMode
+            ? "The repair record could not be updated. Please try again."
+            : "The repair record could not be created. Please try again.");
         } finally {
-          submitButton.disabled = false;
+          isSaving = false;
+          submitButton.disabled = isEditMode && !repairRecordLoaded;
           submitButton.removeAttribute("aria-busy");
         }
       });
 
       initializeLogoutButtons();
-      initializeProtectedPage().then((profile) => {
+      initializeProtectedPage().then(async (profile) => {
         authenticatedProfile = profile;
         if (authenticatedProfile) {
-          loadVessels();
+          const vesselsLoaded = await loadVessels();
+          if (vesselsLoaded && isEditMode) {
+            repairRecordLoaded = await loadRepairRecord();
+            submitButton.disabled = !repairRecordLoaded;
+          }
         }
       });
     </script>
