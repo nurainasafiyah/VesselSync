@@ -1,0 +1,1853 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Manage VesselSync maintenance schedules and occurrences."
+    />
+    <meta name="theme-color" content="#f5f7fa" />
+    <title>Maintenance Management | VesselSync</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #202630;
+        background: #f5f7fa;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        --maroon: #800000;
+        --muted: #74808d;
+        --line: #e7e9ed;
+        --canvas: #f5f7fa;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 760px;
+        min-height: 100vh;
+        margin: 0;
+        background: var(--canvas);
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      a:focus-visible {
+        outline: 3px solid rgb(128 0 0 / 22%);
+        outline-offset: 3px;
+      }
+
+      .sidebar {
+        position: fixed;
+        z-index: 5;
+        inset: 0 auto 0 0;
+        display: flex;
+        width: 252px;
+        flex-direction: column;
+        border-right: 1px solid #e9ebef;
+        background: #fff;
+      }
+
+      .brand-lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 11px;
+        padding: 27px 25px 31px;
+        color: #202630;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid #eadcdd;
+        border-radius: 11px;
+        background: #fbf6f6;
+        color: var(--maroon);
+      }
+
+      .brand-mark svg {
+        width: 22px;
+        height: 22px;
+      }
+
+      .brand-name {
+        font-size: 17px;
+        font-weight: 720;
+        letter-spacing: -0.045em;
+      }
+
+      .brand-name span {
+        font-weight: 460;
+      }
+
+      .nav-label {
+        margin: 0;
+        padding: 0 25px 11px;
+        color: #9aa2ad;
+        font-size: 9px;
+        font-weight: 690;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+
+      .primary-nav {
+        display: grid;
+        gap: 5px;
+        padding: 0 13px;
+      }
+
+      .nav-item {
+        display: flex;
+        width: 100%;
+        min-height: 43px;
+        align-items: center;
+        gap: 12px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #65707c;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 540;
+        text-align: left;
+        text-decoration: none;
+      }
+
+      .nav-item:hover {
+        background: #f7f5f5;
+        color: #303943;
+      }
+
+      .nav-item.is-active {
+        background: #f8eeee;
+        color: var(--maroon);
+        font-weight: 650;
+      }
+
+      .nav-item svg {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 auto;
+      }
+
+      .sidebar-bottom {
+        display: grid;
+        gap: 16px;
+        margin-top: auto;
+        padding: 17px 13px 18px;
+      }
+
+      .workspace-card {
+        display: grid;
+        gap: 5px;
+        padding: 14px;
+        border: 1px solid #eee9e9;
+        border-radius: 9px;
+        background: #fcfafa;
+      }
+
+      .workspace-label {
+        color: #969ea7;
+        font-size: 9px;
+        font-weight: 650;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .workspace-name {
+        color: #414b56;
+        font-size: 11px;
+        font-weight: 620;
+      }
+
+      .workspace-status {
+        color: #858e98;
+        font-size: 10px;
+      }
+
+      .logout-link {
+        display: flex;
+        min-height: 41px;
+        align-items: center;
+        gap: 11px;
+        padding: 0 12px;
+        border-radius: 7px;
+        color: #66717d;
+        cursor: pointer;
+        font-size: 12px;
+        text-decoration: none;
+      }
+
+      .logout-link:hover {
+        background: #f8eeee;
+        color: var(--maroon);
+      }
+
+      .logout-link svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .main-area {
+        min-height: 100vh;
+        margin-left: 252px;
+      }
+
+      .main-content {
+        width: min(100%, 1500px);
+        margin: 0 auto;
+        padding: 35px clamp(24px, 4vw, 58px) 48px;
+      }
+
+      .topbar,
+      .topbar-actions,
+      .breadcrumb,
+      .user-menu {
+        display: flex;
+        align-items: center;
+      }
+
+      .topbar {
+        min-height: 49px;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      .breadcrumb {
+        gap: 9px;
+        color: #98a0a9;
+        font-size: 11px;
+      }
+
+      .breadcrumb svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .breadcrumb strong {
+        color: #59636f;
+        font-weight: 570;
+      }
+
+      .topbar-actions {
+        gap: 15px;
+      }
+
+      .today-label,
+      .welcome-note {
+        color: #858e98;
+        font-size: 11px;
+      }
+
+      .user-menu {
+        gap: 9px;
+        padding-left: 13px;
+        border-left: 1px solid #e7e9ed;
+      }
+
+      .avatar {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border-radius: 50%;
+        background: #f0e2e3;
+        color: var(--maroon);
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .user-details {
+        display: grid;
+        gap: 3px;
+      }
+
+      .user-details strong {
+        color: #39434e;
+        font-size: 11px;
+        font-weight: 630;
+      }
+
+      .user-details span {
+        color: #959da7;
+        font-size: 9px;
+      }
+
+      .welcome {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 18px;
+        margin: 34px 0 23px;
+      }
+
+      .welcome-copy p {
+        margin: 0 0 9px;
+        color: #8a939e;
+        font-size: 11px;
+      }
+
+      .welcome h1 {
+        margin: 0;
+        color: #202630;
+        font-size: clamp(24px, 2.4vw, 31px);
+        font-weight: 620;
+        letter-spacing: -0.055em;
+      }
+
+      .welcome h1 span {
+        color: var(--maroon);
+      }
+
+      .welcome-note {
+        margin-bottom: 3px;
+      }
+
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 15px;
+        margin-bottom: 28px;
+      }
+
+      .metric-card {
+        display: flex;
+        min-height: 122px;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 19px 18px;
+        border: 1px solid #e9ebef;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 2px 6px rgb(39 46 56 / 2%);
+      }
+
+      .metric-label {
+        display: block;
+        color: #737e8a;
+        font-size: 10px;
+        line-height: 1.5;
+      }
+
+      .metric-value {
+        display: block;
+        margin-top: 11px;
+        color: #252d37;
+        font-size: 29px;
+        font-weight: 640;
+        letter-spacing: -0.055em;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .metric-caption {
+        display: block;
+        margin-top: 9px;
+        color: #a0a7af;
+        font-size: 9px;
+      }
+
+      .metric-icon {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 10px;
+      }
+
+      .metric-icon svg {
+        width: 19px;
+        height: 19px;
+      }
+
+      .metric-icon.blue {
+        background: #edf3fa;
+        color: #527ba9;
+      }
+
+      .metric-icon.amber {
+        background: #fbf4e7;
+        color: #b2822a;
+      }
+
+      .metric-icon.red {
+        background: #f8ebeb;
+        color: #a94747;
+      }
+
+      .metric-icon.green {
+        background: #eaf4ef;
+        color: #4a8d69;
+      }
+
+      .maintenance-section {
+        margin-top: 27px;
+      }
+
+      .section-heading {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 14px;
+      }
+
+      .section-heading h2 {
+        margin: 0;
+        color: #28313b;
+        font-size: 16px;
+        font-weight: 640;
+        letter-spacing: -0.025em;
+      }
+
+      .section-heading p {
+        margin: 5px 0 0;
+        color: #929aa4;
+        font-size: 10px;
+      }
+
+      .button-primary,
+      .button-secondary,
+      .button-danger,
+      .button-small {
+        display: inline-flex;
+        min-height: 36px;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 0 12px;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 620;
+        text-decoration: none;
+      }
+
+      .button-primary {
+        background: var(--maroon);
+        color: #fff;
+      }
+
+      .button-primary:hover {
+        background: #680b18;
+      }
+
+      .button-secondary,
+      .button-small {
+        border-color: #e5e8ec;
+        background: #fff;
+        color: #4d5864;
+      }
+
+      .button-secondary:hover,
+      .button-small:hover {
+        border-color: #d7c3c5;
+        color: var(--maroon);
+      }
+
+      .button-danger {
+        border-color: #f0dada;
+        background: #fff;
+        color: #a33e3e;
+      }
+
+      .button-danger:hover {
+        background: #fff6f6;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      .table-card {
+        overflow: hidden;
+        border: 1px solid #e9ebef;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 2px 6px rgb(39 46 56 / 2%);
+      }
+
+      .table-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 16px;
+        border-bottom: 1px solid #edf0f2;
+      }
+
+      .table-toolbar-copy {
+        display: grid;
+        min-width: 190px;
+        flex: 1 1 220px;
+        gap: 4px;
+      }
+
+      .table-toolbar-copy strong {
+        color: #3b4550;
+        font-size: 11px;
+        font-weight: 630;
+      }
+
+      .table-toolbar-copy span {
+        color: #9aa2ac;
+        font-size: 9px;
+      }
+
+      .search-input,
+      .filter-select {
+        min-height: 36px;
+        border: 1px solid #e5e8ec;
+        border-radius: 7px;
+        background: #fff;
+        color: #4c5661;
+        font-size: 10px;
+      }
+
+      .search-input {
+        width: min(100%, 280px);
+        padding: 0 11px;
+      }
+
+      .filter-select {
+        min-width: 145px;
+        padding: 0 28px 0 10px;
+      }
+
+      .table-scroll {
+        overflow-x: auto;
+      }
+
+      .maintenance-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      .maintenance-table th {
+        padding: 12px 14px;
+        background: #fafbfc;
+        color: #87919c;
+        font-size: 9px;
+        font-weight: 620;
+      }
+
+      .maintenance-table td {
+        padding: 13px 14px;
+        border-top: 1px solid #f0f1f3;
+        color: #56616c;
+        font-size: 10px;
+        vertical-align: middle;
+      }
+
+      .maintenance-table tbody tr:hover {
+        background: #fdfcfc;
+      }
+
+      .cell-primary {
+        display: block;
+        color: #35404b;
+        font-size: 10px;
+        font-weight: 620;
+      }
+
+      .cell-secondary {
+        display: block;
+        margin-top: 4px;
+        color: #969ea8;
+        font-size: 9px;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        min-height: 22px;
+        align-items: center;
+        padding: 0 8px;
+        border-radius: 20px;
+        background: #f1f3f5;
+        color: #67727d;
+        font-size: 9px;
+        font-weight: 620;
+      }
+
+      .status-active,
+      .status-completed {
+        background: #eaf4ef;
+        color: #438260;
+      }
+
+      .status-archived,
+      .status-cancelled {
+        background: #f0f1f3;
+        color: #727d88;
+      }
+
+      .status-overdue {
+        background: #f8ebeb;
+        color: #a13e3e;
+      }
+
+      .status-in-progress,
+      .status-due-today {
+        background: #fbf4e7;
+        color: #9a7025;
+      }
+
+      .row-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .button-small {
+        min-height: 28px;
+        padding: 0 9px;
+        font-size: 9px;
+      }
+
+      .table-footer {
+        display: flex;
+        min-height: 43px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0 15px;
+        border-top: 1px solid #edf0f2;
+        color: #89939d;
+        font-size: 9px;
+      }
+
+      .empty-row td {
+        height: 130px;
+        text-align: center;
+      }
+
+      .empty-state {
+        display: grid;
+        justify-items: center;
+        gap: 7px;
+        color: #929ba5;
+      }
+
+      .empty-state strong {
+        color: #5a6570;
+        font-size: 11px;
+        font-weight: 620;
+      }
+
+      .empty-state span {
+        font-size: 9px;
+      }
+
+      .page-alert {
+        margin: 16px 0;
+        padding: 11px 13px;
+        border: 1px solid #f0dada;
+        border-radius: 8px;
+        background: #fff7f7;
+        color: #9b3b3b;
+        font-size: 10px;
+      }
+
+      .page-alert[hidden] {
+        display: none;
+      }
+
+      .dialog {
+        width: min(560px, calc(100vw - 32px));
+        max-height: min(90vh, 760px);
+        padding: 0;
+        overflow: auto;
+        border: 1px solid #e4e7eb;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 20px 70px rgb(30 36 42 / 20%);
+      }
+
+      .dialog::backdrop {
+        background: rgb(25 31 37 / 42%);
+      }
+
+      .dialog-content {
+        padding: 22px;
+      }
+
+      .dialog-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .dialog-header h2 {
+        margin: 0;
+        color: #28313b;
+        font-size: 17px;
+      }
+
+      .dialog-header p {
+        margin: 5px 0 0;
+        color: #929aa4;
+        font-size: 10px;
+      }
+
+      .dialog-close {
+        width: 30px;
+        height: 30px;
+        border: 1px solid #e5e8ec;
+        border-radius: 7px;
+        background: #fff;
+        color: #626d79;
+        cursor: pointer;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 13px;
+      }
+
+      .form-field {
+        display: grid;
+        align-content: start;
+        gap: 6px;
+      }
+
+      .form-field.full-width {
+        grid-column: 1 / -1;
+      }
+
+      .form-field label {
+        color: #58636f;
+        font-size: 10px;
+        font-weight: 610;
+      }
+
+      .form-field input,
+      .form-field select,
+      .form-field textarea {
+        width: 100%;
+        min-height: 38px;
+        padding: 8px 10px;
+        border: 1px solid #e1e5e9;
+        border-radius: 7px;
+        background: #fff;
+        color: #3c4651;
+        font-size: 11px;
+      }
+
+      .form-field textarea {
+        min-height: 76px;
+        resize: vertical;
+      }
+
+      .form-error {
+        margin: 12px 0 0;
+        color: #a13e3e;
+        font-size: 10px;
+      }
+
+      .form-error[hidden] {
+        display: none;
+      }
+
+      .dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid #edf0f2;
+      }
+
+      .toast {
+        position: fixed;
+        z-index: 10;
+        right: 24px;
+        bottom: 24px;
+        max-width: min(420px, calc(100vw - 48px));
+        padding: 12px 15px;
+        border: 1px solid #e8eaee;
+        border-radius: 9px;
+        background: #fff;
+        box-shadow: 0 8px 30px rgb(30 36 42 / 12%);
+        color: #46515c;
+        font-size: 11px;
+      }
+
+      .toast[hidden] {
+        display: none;
+      }
+
+      @media (max-width: 1100px) {
+        .sidebar {
+          width: 218px;
+        }
+
+        .main-area {
+          margin-left: 218px;
+        }
+
+        .metrics-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 820px) {
+        body {
+          min-width: 360px;
+        }
+
+        .sidebar {
+          position: static;
+          width: 100%;
+          min-height: auto;
+          border-right: 0;
+          border-bottom: 1px solid #e9ebef;
+        }
+
+        .brand-lockup {
+          padding: 14px 18px;
+        }
+
+        .nav-label,
+        .sidebar-bottom {
+          display: none;
+        }
+
+        .primary-nav {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          padding: 0 10px 10px;
+        }
+
+        .nav-item {
+          justify-content: center;
+          gap: 6px;
+          padding: 0 5px;
+          font-size: 10px;
+        }
+
+        .main-area {
+          margin-left: 0;
+        }
+
+        .main-content {
+          padding: 22px 15px 34px;
+        }
+
+        .topbar {
+          align-items: flex-start;
+        }
+
+        .today-label,
+        .welcome-note {
+          display: none;
+        }
+
+        .section-heading {
+          align-items: flex-start;
+        }
+
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .form-field.full-width {
+          grid-column: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand-lockup" href="dashboard-vessel-list.html#dashboard" aria-label="VesselSync dashboard">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 16.2 6.1 8h11.8l2.1 8.2-2.6 3H6.6l-2.6-3Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5" />
+            <path d="M8.2 8V5.8h7.6V8M12 5.8V3.5M7 12.2h10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+          </svg>
+        </span>
+        <span class="brand-name">Vessel<span>Sync</span></span>
+      </a>
+      <p class="nav-label">Workspace</p>
+      <nav class="primary-nav" aria-label="Workspace">
+        <a class="nav-item" href="dashboard-vessel-list.html#dashboard">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="2.8" y="2.8" width="6" height="6" rx="1.3" stroke="currentColor" stroke-width="1.4" />
+            <rect x="11.2" y="2.8" width="6" height="6" rx="1.3" stroke="currentColor" stroke-width="1.4" />
+            <rect x="2.8" y="11.2" width="6" height="6" rx="1.3" stroke="currentColor" stroke-width="1.4" />
+            <rect x="11.2" y="11.2" width="6" height="6" rx="1.3" stroke="currentColor" stroke-width="1.4" />
+          </svg>
+          Dashboard
+        </a>
+        <a class="nav-item" href="dashboard-vessel-list.html#vessel-list">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="m2.8 11.1 1.8-6.3h10.8l1.8 6.3-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" />
+            <path d="M6.7 4.8V3h6.6v1.8M4.5 9.4h11" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+            <path d="M3.3 16.2c1.2-.8 2.3-.8 3.5 0s2.3.8 3.5 0 2.3-.8 3.5 0 2.3.8 3.5 0" stroke="currentColor" stroke-linecap="round" stroke-width="1.3" />
+          </svg>
+          Vessels
+        </a>
+        <a class="nav-item" href="bookings.html">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h7A2.5 2.5 0 0 1 16 5.5v9a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 4 14.5v-9Z" stroke="currentColor" stroke-width="1.4" />
+            <path d="M7 7h6M7 10h6M7 13h3" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+          </svg>
+          Bookings
+        </a>
+        <a class="nav-item is-active" href="maintenance.html" aria-current="page">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M11.5 3.2a4.2 4.2 0 0 0-5.3 5.3l-3.1 3.1a1.8 1.8 0 0 0 2.5 2.5l3.1-3.1a4.2 4.2 0 0 0 5.3-5.3L11.6 8l-2.2-2.2 2.1-2.6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" />
+            <path d="m4.2 13.8 1.9-1.9" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+          </svg>
+          Maintenance
+        </a>
+        <a class="nav-item" href="repair-history.html">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M3.1 5.2h13.8M3.1 9.9h13.8M3.1 14.6h8" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+            <circle cx="15" cy="14.6" r="2" stroke="currentColor" stroke-width="1.4" />
+          </svg>
+          Repair History
+        </a>
+        <a class="nav-item" href="dashboard-vessel-list.html#reports">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4 16.5V10M8 16.5V6.5M12 16.5V9M16 16.5V3.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" />
+            <path d="M2.8 17.2h14.4" stroke="currentColor" stroke-linecap="round" stroke-width="1.3" />
+          </svg>
+          Reports
+        </a>
+        <a class="nav-item" href="dashboard-vessel-list.html#settings">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.4" />
+            <path d="M10 2.8v1.1M10 16.1v1.1M17.2 10h-1.1M3.9 10H2.8M15.1 4.9l-.8.8M5.7 14.3l-.8.8M15.1 15.1l-.8-.8M5.7 5.7l-.8-.8" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+            <circle cx="10" cy="10" r="5.6" stroke="currentColor" stroke-width="1.4" />
+          </svg>
+          Settings
+        </a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="workspace-card">
+          <span class="workspace-label">Organization</span>
+          <span class="workspace-name">OBM Technic</span>
+          <span class="workspace-status">Workspace active</span>
+        </div>
+        <a class="logout-link" href="index.html" data-logout>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M8.1 4H4.4a1.4 1.4 0 0 0-1.4 1.4v9.2A1.4 1.4 0 0 0 4.4 16h3.7M12.2 6.2l3.8 3.8-3.8 3.8M7.1 10h8.7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+          </svg>
+          Log Out
+        </a>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <div class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb" aria-label="Breadcrumb">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="m2.5 7.1 5.5-4.3 5.5 4.3v6a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8v-6Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.2" />
+              <path d="M6.2 13.9V9h3.6v4.9" stroke="currentColor" stroke-linejoin="round" stroke-width="1.2" />
+            </svg>
+            <strong>Maintenance</strong>
+          </div>
+          <div class="topbar-actions">
+            <span class="today-label" id="today-label"></span>
+            <div class="user-menu" data-auth-user-menu>
+              <span class="avatar" data-auth-initials aria-hidden="true"></span>
+              <span class="user-details">
+                <strong data-auth-full-name></strong>
+                <span data-auth-role></span>
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <section class="welcome" aria-labelledby="maintenance-heading">
+          <div class="welcome-copy">
+            <p>Keep fleet maintenance schedules and occurrences up to date.</p>
+            <h1 id="maintenance-heading">Maintenance <span>Management</span></h1>
+          </div>
+          <p class="welcome-note">Schedules and maintenance activity</p>
+        </section>
+
+        <div class="metrics-grid" aria-label="Maintenance summary">
+          <article class="metric-card">
+            <div>
+              <span class="metric-label">Upcoming</span>
+              <strong class="metric-value" id="upcoming-count" aria-live="polite">—</strong>
+              <span class="metric-caption">Future, unfinished occurrences</span>
+            </div>
+            <span class="metric-icon blue" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <rect x="3" y="4.3" width="14" height="12.2" rx="1.7" stroke="currentColor" stroke-width="1.4" />
+                <path d="M6.5 2.8v3M13.5 2.8v3M3.2 8h13.6" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+              </svg>
+            </span>
+          </article>
+          <article class="metric-card">
+            <div>
+              <span class="metric-label">Due Today</span>
+              <strong class="metric-value" id="due-today-count" aria-live="polite">—</strong>
+              <span class="metric-caption">Unfinished occurrences due today</span>
+            </div>
+            <span class="metric-icon amber" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.4" />
+                <path d="M10 5.8v4.4l2.8 1.7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" />
+              </svg>
+            </span>
+          </article>
+          <article class="metric-card">
+            <div>
+              <span class="metric-label">Overdue</span>
+              <strong class="metric-value" id="overdue-count" aria-live="polite">—</strong>
+              <span class="metric-caption">Unfinished occurrences past due</span>
+            </div>
+            <span class="metric-icon red" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="M10 2.8 18 17H2l8-14.2Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" />
+                <path d="M10 7.3v4.2M10 14h.01" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" />
+              </svg>
+            </span>
+          </article>
+          <article class="metric-card">
+            <div>
+              <span class="metric-label">In Progress</span>
+              <strong class="metric-value" id="in-progress-count" aria-live="polite">—</strong>
+              <span class="metric-caption">Unfinished occurrences marked in progress</span>
+            </div>
+            <span class="metric-icon green" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="M3.2 10h3.2l2-5.2 3.2 10.4 2-5.2h3.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+              </svg>
+            </span>
+          </article>
+        </div>
+
+        <p class="page-alert" id="vessel-error" role="alert" hidden></p>
+
+        <section class="maintenance-section" aria-labelledby="schedules-heading">
+          <div class="section-heading">
+            <div>
+              <h2 id="schedules-heading">Maintenance Schedules</h2>
+              <p>Browse and manage schedules across the fleet.</p>
+            </div>
+            <button class="button-primary" id="add-schedule" type="button" hidden>New Schedule</button>
+          </div>
+          <div class="table-card">
+            <div class="table-toolbar">
+              <div class="table-toolbar-copy">
+                <strong>Schedules</strong>
+                <span>Search schedules or filter by vessel and active status.</span>
+              </div>
+              <input
+                class="search-input"
+                id="schedule-search"
+                type="search"
+                autocomplete="off"
+                placeholder="Search title, equipment, or vessel..."
+                aria-label="Search maintenance schedules"
+              />
+              <select class="filter-select" id="schedule-status-filter" aria-label="Filter schedules by status">
+                <option value="all">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="archived">Archived</option>
+              </select>
+              <select class="filter-select" id="schedule-vessel-filter" aria-label="Filter schedules by vessel">
+                <option value="all">All Vessels</option>
+              </select>
+            </div>
+            <div class="table-scroll">
+              <table class="maintenance-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Vessel</th>
+                    <th scope="col">Schedule</th>
+                    <th scope="col">Recurrence</th>
+                    <th scope="col">First Due</th>
+                    <th scope="col">Next Occurrence</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="schedule-table-body">
+                  <tr class="empty-row"><td colspan="7">Loading maintenance schedules...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <footer class="table-footer">
+              <span id="schedule-count" aria-live="polite">Loading schedules...</span>
+              <span>Archived schedules remain available for reference.</span>
+            </footer>
+          </div>
+        </section>
+
+        <section class="maintenance-section" aria-labelledby="occurrences-heading">
+          <div class="section-heading">
+            <div>
+              <h2 id="occurrences-heading">Maintenance Occurrences</h2>
+              <p>Review and manage scheduled work recorded against each schedule.</p>
+            </div>
+            <button class="button-primary" id="add-occurrence" type="button" hidden>New Occurrence</button>
+          </div>
+          <div class="table-card">
+            <div class="table-scroll">
+              <table class="maintenance-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Vessel / Schedule</th>
+                    <th scope="col">Due Date</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Started</th>
+                    <th scope="col">Completed</th>
+                    <th scope="col">Repair</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="occurrence-table-body">
+                  <tr class="empty-row"><td colspan="7">Loading maintenance occurrences...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <footer class="table-footer">
+              <span id="occurrence-count" aria-live="polite">Loading occurrences...</span>
+              <span>Occurrence assignment and staff task updates are not available.</span>
+            </footer>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <dialog class="dialog" id="schedule-dialog" aria-labelledby="schedule-dialog-title">
+      <form class="dialog-content" id="schedule-form">
+        <div class="dialog-header">
+          <div>
+            <h2 id="schedule-dialog-title">New Schedule</h2>
+            <p>Enter the vessel and maintenance schedule details.</p>
+          </div>
+          <button class="dialog-close" type="button" data-close-dialog aria-label="Close">×</button>
+        </div>
+        <input id="schedule-id" type="hidden" />
+        <div class="form-grid">
+          <div class="form-field full-width">
+            <label for="schedule-vessel">Vessel</label>
+            <select id="schedule-vessel" name="vessel_id" required></select>
+          </div>
+          <div class="form-field">
+            <label for="schedule-title">Title</label>
+            <input id="schedule-title" name="title" type="text" maxlength="200" required />
+          </div>
+          <div class="form-field">
+            <label for="schedule-equipment">Equipment Name</label>
+            <input id="schedule-equipment" name="equipment_name" type="text" maxlength="200" required />
+          </div>
+          <div class="form-field">
+            <label for="schedule-model">Equipment Model / Serial</label>
+            <input id="schedule-model" name="equipment_model_serial" type="text" maxlength="200" />
+          </div>
+          <div class="form-field">
+            <label for="schedule-recurrence">Recurrence</label>
+            <input id="schedule-recurrence" name="recurrence" type="text" maxlength="120" required />
+          </div>
+          <div class="form-field">
+            <label for="schedule-first-due">First Due Date</label>
+            <input id="schedule-first-due" name="first_due_date" type="date" required />
+          </div>
+          <div class="form-field full-width">
+            <label for="schedule-description">Description</label>
+            <textarea id="schedule-description" name="description" maxlength="4000"></textarea>
+          </div>
+        </div>
+        <p class="form-error" id="schedule-form-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button-secondary" type="button" data-close-dialog>Cancel</button>
+          <button class="button-primary" id="save-schedule" type="submit">Save Schedule</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="occurrence-dialog" aria-labelledby="occurrence-dialog-title">
+      <form class="dialog-content" id="occurrence-form">
+        <div class="dialog-header">
+          <div>
+            <h2 id="occurrence-dialog-title">New Occurrence</h2>
+            <p>Record a scheduled occurrence and its current status.</p>
+          </div>
+          <button class="dialog-close" type="button" data-close-dialog aria-label="Close">×</button>
+        </div>
+        <input id="occurrence-id" type="hidden" />
+        <div class="form-grid">
+          <div class="form-field full-width">
+            <label for="occurrence-schedule">Schedule</label>
+            <select id="occurrence-schedule" name="schedule_id" required></select>
+          </div>
+          <div class="form-field">
+            <label for="occurrence-due-date">Due Date</label>
+            <input id="occurrence-due-date" name="due_date" type="date" required />
+          </div>
+          <div class="form-field">
+            <label for="occurrence-status">Status</label>
+            <input id="occurrence-status" name="status" type="text" maxlength="80" required />
+          </div>
+          <div class="form-field">
+            <label for="occurrence-started-at">Started At</label>
+            <input id="occurrence-started-at" name="started_at" type="datetime-local" />
+          </div>
+          <div class="form-field">
+            <label for="occurrence-completed-at">Completed At</label>
+            <input id="occurrence-completed-at" name="completed_at" type="datetime-local" />
+          </div>
+          <div class="form-field full-width">
+            <label for="occurrence-repair-id">Repair ID (optional)</label>
+            <input
+              id="occurrence-repair-id"
+              name="repair_id"
+              type="text"
+              inputmode="text"
+              pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+              title="Enter a valid repair UUID or leave this blank."
+            />
+          </div>
+          <div class="form-field full-width">
+            <label for="occurrence-notes">Completion Notes</label>
+            <textarea id="occurrence-notes" name="completion_notes" maxlength="4000"></textarea>
+          </div>
+        </div>
+        <p class="form-error" id="occurrence-form-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button-secondary" type="button" data-close-dialog>Cancel</button>
+          <button class="button-primary" id="save-occurrence" type="submit">Save Occurrence</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script>
+      const schedules = [];
+      const occurrences = [];
+      const vessels = [];
+      let isAdmin = false;
+      let authenticatedUserId = "";
+      let toastTimeout;
+
+      const scheduleTableBody = document.querySelector("#schedule-table-body");
+      const occurrenceTableBody = document.querySelector("#occurrence-table-body");
+      const scheduleCount = document.querySelector("#schedule-count");
+      const occurrenceCount = document.querySelector("#occurrence-count");
+      const scheduleSearch = document.querySelector("#schedule-search");
+      const scheduleStatusFilter = document.querySelector("#schedule-status-filter");
+      const scheduleVesselFilter = document.querySelector("#schedule-vessel-filter");
+      const scheduleDialog = document.querySelector("#schedule-dialog");
+      const scheduleForm = document.querySelector("#schedule-form");
+      const occurrenceDialog = document.querySelector("#occurrence-dialog");
+      const occurrenceForm = document.querySelector("#occurrence-form");
+      const toast = document.querySelector("#toast");
+
+      document.querySelector("#today-label").textContent = new Intl.DateTimeFormat(
+        "en",
+        { weekday: "short", day: "numeric", month: "short", year: "numeric" },
+      ).format(new Date());
+
+      function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[character]);
+      }
+
+      function todayIsoDate() {
+        const now = new Date();
+        const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+        return localDate.toISOString().slice(0, 10);
+      }
+
+      function formatDate(value) {
+        if (!value) return "—";
+        const date = new Date(`${value}T00:00:00`);
+        if (Number.isNaN(date.getTime())) return "—";
+        return new Intl.DateTimeFormat("en", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }).format(date);
+      }
+
+      function formatTimestamp(value) {
+        if (!value) return "—";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "—";
+        return new Intl.DateTimeFormat("en", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        }).format(date);
+      }
+
+      function toDateTimeLocal(value) {
+        if (!value) return "";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "";
+        const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+        return localDate.toISOString().slice(0, 16);
+      }
+
+      function normalizeStatus(value) {
+        return String(value || "").trim().toLocaleLowerCase().replace(/[\s-]+/g, "_");
+      }
+
+      function isInProgress(occurrence) {
+        return !occurrence.completed_at && normalizeStatus(occurrence.status) === "in_progress";
+      }
+
+      function getScheduleForOccurrence(occurrence) {
+        return schedules.find((schedule) => schedule.id === occurrence.schedule_id);
+      }
+
+      function getVesselName(schedule) {
+        return schedule?.vessel?.vessel_name || "Vessel unavailable";
+      }
+
+      function getOccurrenceTone(occurrence) {
+        const status = normalizeStatus(occurrence.status);
+        if (status === "completed" || status === "complete" || Boolean(occurrence.completed_at)) {
+          return "status-completed";
+        }
+        if (isInProgress(occurrence)) return "status-in-progress";
+        if (occurrence.due_date === todayIsoDate()) return "status-due-today";
+        if (occurrence.due_date < todayIsoDate()) return "status-overdue";
+        return "";
+      }
+
+      function updateSummaryCards() {
+        const activeScheduleIds = new Set(
+          schedules.filter((schedule) => schedule.is_active).map((schedule) => schedule.id),
+        );
+        if (!Array.isArray(schedules) || !Array.isArray(occurrences)) return;
+
+        const activeOccurrences = occurrences.filter((occurrence) =>
+          activeScheduleIds.has(occurrence.schedule_id),
+        );
+        const unfinished = activeOccurrences.filter((occurrence) => !occurrence.completed_at);
+        const today = todayIsoDate();
+        const inProgress = unfinished.filter(isInProgress);
+        const count = (items) => String(items.length);
+        document.querySelector("#upcoming-count").textContent = count(
+          unfinished.filter((occurrence) => occurrence.due_date > today && !isInProgress(occurrence)),
+        );
+        document.querySelector("#due-today-count").textContent = count(
+          unfinished.filter((occurrence) => occurrence.due_date === today && !isInProgress(occurrence)),
+        );
+        document.querySelector("#overdue-count").textContent = count(
+          unfinished.filter((occurrence) => occurrence.due_date < today && !isInProgress(occurrence)),
+        );
+        document.querySelector("#in-progress-count").textContent = count(inProgress);
+      }
+
+      function setSummaryUnavailable() {
+        ["upcoming-count", "due-today-count", "overdue-count", "in-progress-count"].forEach((id) => {
+          document.getElementById(id).textContent = "—";
+        });
+      }
+
+      function renderScheduleOptions() {
+        const selectedFilter = scheduleVesselFilter.value;
+        const vesselOptions = vessels.map((vessel) => `
+          <option value="${escapeHtml(vessel.id)}">${escapeHtml(vessel.vessel_name || "Unnamed vessel")}</option>
+        `).join("");
+        scheduleVesselFilter.innerHTML = `<option value="all">All Vessels</option>${vesselOptions}`;
+        if (vessels.some((vessel) => vessel.id === selectedFilter)) {
+          scheduleVesselFilter.value = selectedFilter;
+        }
+
+        const scheduleVesselSelect = document.querySelector("#schedule-vessel");
+        scheduleVesselSelect.innerHTML = vessels.map((vessel) => `
+          <option value="${escapeHtml(vessel.id)}">${escapeHtml(vessel.vessel_name || "Unnamed vessel")}</option>
+        `).join("");
+
+        const occurrenceScheduleSelect = document.querySelector("#occurrence-schedule");
+        occurrenceScheduleSelect.innerHTML = schedules.map((schedule) => `
+          <option value="${escapeHtml(schedule.id)}">${escapeHtml(getVesselName(schedule))} — ${escapeHtml(schedule.title)}</option>
+        `).join("");
+      }
+
+      function renderScheduleLoading() {
+        scheduleTableBody.innerHTML = `
+          <tr class="empty-row"><td colspan="7">Loading maintenance schedules...</td></tr>`;
+        scheduleCount.textContent = "Loading schedules...";
+      }
+
+      function renderOccurrenceLoading() {
+        occurrenceTableBody.innerHTML = `
+          <tr class="empty-row"><td colspan="7">Loading maintenance occurrences...</td></tr>`;
+        occurrenceCount.textContent = "Loading occurrences...";
+      }
+
+      function renderScheduleError() {
+        scheduleTableBody.innerHTML = `
+          <tr class="empty-row">
+            <td colspan="7">
+              <div class="empty-state">
+                <strong>Schedules could not be loaded</strong>
+                <span>Please refresh the page and try again.</span>
+              </div>
+            </td>
+          </tr>`;
+        scheduleCount.textContent = "The schedule list is unavailable.";
+      }
+
+      function renderOccurrenceError() {
+        occurrenceTableBody.innerHTML = `
+          <tr class="empty-row">
+            <td colspan="7">
+              <div class="empty-state">
+                <strong>Occurrences could not be loaded</strong>
+                <span>Please refresh the page and try again.</span>
+              </div>
+            </td>
+          </tr>`;
+        occurrenceCount.textContent = "The occurrence list is unavailable.";
+      }
+
+      function renderSchedules() {
+        const query = scheduleSearch.value.trim().toLocaleLowerCase();
+        const selectedStatus = scheduleStatusFilter.value;
+        const selectedVessel = scheduleVesselFilter.value;
+        const filteredSchedules = schedules.filter((schedule) => {
+          const vesselName = getVesselName(schedule);
+          const searchable = [
+            schedule.title,
+            schedule.equipment_name,
+            schedule.equipment_model_serial,
+            vesselName,
+            schedule.vessel?.registration_number,
+          ].join(" ").toLocaleLowerCase();
+          const matchesQuery = searchable.includes(query);
+          const matchesStatus = selectedStatus === "all" ||
+            (selectedStatus === "active" && schedule.is_active) ||
+            (selectedStatus === "archived" && !schedule.is_active);
+          const matchesVessel = selectedVessel === "all" || schedule.vessel_id === selectedVessel;
+          return matchesQuery && matchesStatus && matchesVessel;
+        }).sort((a, b) =>
+          String(a.title || "").localeCompare(String(b.title || ""), undefined, { sensitivity: "base" }),
+        );
+
+        if (filteredSchedules.length === 0) {
+          const hasFilters = query || selectedStatus !== "all" || selectedVessel !== "all";
+          scheduleTableBody.innerHTML = `
+            <tr class="empty-row">
+              <td colspan="7">
+                <div class="empty-state">
+                  <strong>${hasFilters ? "No schedules match these filters" : "No maintenance schedules yet"}</strong>
+                  <span>${hasFilters ? "Try changing the search or filters." : "Create a schedule to start planning vessel maintenance."}</span>
+                </div>
+              </td>
+            </tr>`;
+        } else {
+          scheduleTableBody.innerHTML = filteredSchedules.map((schedule) => {
+            const openOccurrences = occurrences
+              .filter((occurrence) => occurrence.schedule_id === schedule.id && !occurrence.completed_at)
+              .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)));
+            const nextDue = openOccurrences[0]?.due_date || "—";
+            const statusClass = schedule.is_active ? "status-active" : "status-archived";
+            const actions = isAdmin
+              ? `<button class="button-small" type="button" data-edit-schedule="${escapeHtml(schedule.id)}"${vessels.length === 0 ? " disabled" : ""}>Edit</button>
+                ${schedule.is_active
+                  ? `<button class="button-small button-danger" type="button" data-archive-schedule="${escapeHtml(schedule.id)}">Archive</button>`
+                  : ""}`
+              : "Read only";
+            return `
+              <tr>
+                <td>
+                  <span class="cell-primary">${escapeHtml(getVesselName(schedule))}</span>
+                  <span class="cell-secondary">${escapeHtml(schedule.vessel?.registration_number || "")}</span>
+                </td>
+                <td>
+                  <span class="cell-primary">${escapeHtml(schedule.title)}</span>
+                  <span class="cell-secondary">${escapeHtml(schedule.equipment_name)}${schedule.equipment_model_serial ? ` · ${escapeHtml(schedule.equipment_model_serial)}` : ""}</span>
+                </td>
+                <td>${escapeHtml(schedule.recurrence)}</td>
+                <td>${escapeHtml(formatDate(schedule.first_due_date))}</td>
+                <td>${escapeHtml(formatDate(nextDue))}</td>
+                <td><span class="status-pill ${statusClass}">${schedule.is_active ? "Active" : "Archived"}</span></td>
+                <td><div class="row-actions">${actions}</div></td>
+              </tr>`;
+          }).join("");
+        }
+
+        scheduleCount.textContent = `Showing ${filteredSchedules.length} of ${schedules.length} schedules`;
+      }
+
+      function renderOccurrences() {
+        const sortedOccurrences = [...occurrences].sort((a, b) =>
+          String(a.due_date).localeCompare(String(b.due_date)),
+        );
+        if (sortedOccurrences.length === 0) {
+          occurrenceTableBody.innerHTML = `
+            <tr class="empty-row">
+              <td colspan="7">
+                <div class="empty-state">
+                  <strong>No maintenance occurrences yet</strong>
+                  <span>Occurrences will appear here when they are created.</span>
+                </div>
+              </td>
+            </tr>`;
+        } else {
+          occurrenceTableBody.innerHTML = sortedOccurrences.map((occurrence) => {
+            const schedule = getScheduleForOccurrence(occurrence);
+            const vesselName = schedule ? getVesselName(schedule) : "Schedule unavailable";
+            const scheduleTitle = schedule?.title || "Schedule unavailable";
+            const statusClass = getOccurrenceTone(occurrence);
+            const actions = isAdmin
+              ? `<button class="button-small" type="button" data-edit-occurrence="${escapeHtml(occurrence.id)}">Edit</button>`
+              : "Read only";
+            return `
+              <tr>
+                <td>
+                  <span class="cell-primary">${escapeHtml(vesselName)}</span>
+                  <span class="cell-secondary">${escapeHtml(scheduleTitle)}</span>
+                </td>
+                <td>${escapeHtml(formatDate(occurrence.due_date))}</td>
+                <td><span class="status-pill ${statusClass}">${escapeHtml(occurrence.status)}</span></td>
+                <td>${escapeHtml(formatTimestamp(occurrence.started_at))}</td>
+                <td>${escapeHtml(formatTimestamp(occurrence.completed_at))}</td>
+                <td>${occurrence.repair_id ? "Linked" : "—"}</td>
+                <td><div class="row-actions">${actions}</div></td>
+              </tr>`;
+          }).join("");
+        }
+        occurrenceCount.textContent = `${sortedOccurrences.length} occurrence${sortedOccurrences.length === 1 ? "" : "s"}`;
+      }
+
+      function showToast(message) {
+        window.clearTimeout(toastTimeout);
+        toast.textContent = message;
+        toast.hidden = false;
+        toastTimeout = window.setTimeout(() => {
+          toast.hidden = true;
+        }, 3600);
+      }
+
+      async function loadMaintenanceData() {
+        renderScheduleLoading();
+        renderOccurrenceLoading();
+        document.querySelector("#vessel-error").hidden = true;
+
+        const [scheduleResult, occurrenceResult, vesselResult] = await Promise.all([
+          supabaseClient
+            .from("maintenance_schedules")
+            .select("id, vessel_id, equipment_name, equipment_model_serial, title, description, recurrence, first_due_date, is_active, updated_at, vessel:vessels(id, vessel_name, registration_number)")
+            .order("first_due_date", { ascending: true }),
+          supabaseClient
+            .from("maintenance_occurrences")
+            .select("id, schedule_id, due_date, status, started_at, completed_at, completion_notes, repair_id, created_at")
+            .order("due_date", { ascending: true }),
+          supabaseClient
+            .from("vessels")
+            .select("id, vessel_name, registration_number")
+            .order("vessel_name"),
+        ]);
+
+        let hasDataError = false;
+        if (scheduleResult.error) {
+          console.error("Unable to load maintenance schedules.", scheduleResult.error);
+          schedules.splice(0, schedules.length);
+          renderScheduleError();
+          hasDataError = true;
+        } else {
+          schedules.splice(0, schedules.length, ...(scheduleResult.data || []));
+          renderSchedules();
+        }
+
+        if (occurrenceResult.error) {
+          console.error("Unable to load maintenance occurrences.", occurrenceResult.error);
+          occurrences.splice(0, occurrences.length);
+          renderOccurrenceError();
+          hasDataError = true;
+        } else {
+          occurrences.splice(0, occurrences.length, ...(occurrenceResult.data || []));
+          renderOccurrences();
+        }
+
+        if (vesselResult.error) {
+          console.error("Unable to load vessels for maintenance controls.", vesselResult.error);
+          vessels.splice(0, vessels.length);
+          const vesselError = document.querySelector("#vessel-error");
+          vesselError.textContent = "Vessel choices could not be loaded. Schedule creation and editing are unavailable.";
+          vesselError.hidden = false;
+          document.querySelector("#add-schedule").disabled = true;
+        } else {
+          vessels.splice(0, vessels.length, ...(vesselResult.data || []));
+          if (isAdmin && vessels.length === 0) {
+            const vesselError = document.querySelector("#vessel-error");
+            vesselError.textContent = "Register a vessel before creating a maintenance schedule.";
+            vesselError.hidden = false;
+          }
+        }
+
+        renderScheduleOptions();
+        document.querySelector("#add-schedule").disabled = vessels.length === 0;
+        document.querySelector("#add-occurrence").disabled = schedules.length === 0;
+        if (!scheduleResult.error) renderSchedules();
+        if (!occurrenceResult.error) renderOccurrences();
+        if (hasDataError) setSummaryUnavailable();
+        else updateSummaryCards();
+      }
+
+      function setFormError(element, message) {
+        element.textContent = message;
+        element.hidden = !message;
+      }
+
+      function openNewSchedule() {
+        if (!isAdmin || vessels.length === 0) return;
+        scheduleForm.reset();
+        document.querySelector("#schedule-id").value = "";
+        document.querySelector("#schedule-dialog-title").textContent = "New Schedule";
+        document.querySelector("#save-schedule").textContent = "Save Schedule";
+        setFormError(document.querySelector("#schedule-form-error"), "");
+        scheduleDialog.showModal();
+      }
+
+      function openEditSchedule(schedule) {
+        if (!isAdmin || !schedule || vessels.length === 0) return;
+        scheduleForm.reset();
+        document.querySelector("#schedule-id").value = schedule.id;
+        document.querySelector("#schedule-dialog-title").textContent = "Edit Schedule";
+        document.querySelector("#save-schedule").textContent = "Save Changes";
+        document.querySelector("#schedule-vessel").value = schedule.vessel_id;
+        document.querySelector("#schedule-title").value = schedule.title || "";
+        document.querySelector("#schedule-equipment").value = schedule.equipment_name || "";
+        document.querySelector("#schedule-model").value = schedule.equipment_model_serial || "";
+        document.querySelector("#schedule-recurrence").value = schedule.recurrence || "";
+        document.querySelector("#schedule-first-due").value = schedule.first_due_date || "";
+        document.querySelector("#schedule-description").value = schedule.description || "";
+        setFormError(document.querySelector("#schedule-form-error"), "");
+        scheduleDialog.showModal();
+      }
+
+      function openNewOccurrence() {
+        if (!isAdmin || schedules.length === 0) return;
+        occurrenceForm.reset();
+        document.querySelector("#occurrence-id").value = "";
+        document.querySelector("#occurrence-dialog-title").textContent = "New Occurrence";
+        document.querySelector("#save-occurrence").textContent = "Save Occurrence";
+        setFormError(document.querySelector("#occurrence-form-error"), "");
+        occurrenceDialog.showModal();
+      }
+
+      function openEditOccurrence(occurrence) {
+        if (!isAdmin || !occurrence || schedules.length === 0) return;
+        occurrenceForm.reset();
+        document.querySelector("#occurrence-id").value = occurrence.id;
+        document.querySelector("#occurrence-dialog-title").textContent = "Edit Occurrence";
+        document.querySelector("#save-occurrence").textContent = "Save Changes";
+        document.querySelector("#occurrence-schedule").value = occurrence.schedule_id;
+        document.querySelector("#occurrence-due-date").value = occurrence.due_date || "";
+        document.querySelector("#occurrence-status").value = occurrence.status || "";
+        document.querySelector("#occurrence-started-at").value = toDateTimeLocal(occurrence.started_at);
+        document.querySelector("#occurrence-completed-at").value = toDateTimeLocal(occurrence.completed_at);
+        document.querySelector("#occurrence-repair-id").value = occurrence.repair_id || "";
+        document.querySelector("#occurrence-notes").value = occurrence.completion_notes || "";
+        setFormError(document.querySelector("#occurrence-form-error"), "");
+        occurrenceDialog.showModal();
+      }
+
+      async function saveSchedule(event) {
+        event.preventDefault();
+        if (!isAdmin || !scheduleForm.reportValidity()) return;
+
+        const scheduleId = document.querySelector("#schedule-id").value;
+        const formData = new FormData(scheduleForm);
+        const fields = {
+          vessel_id: formData.get("vessel_id"),
+          title: String(formData.get("title")).trim(),
+          equipment_name: String(formData.get("equipment_name")).trim(),
+          equipment_model_serial: String(formData.get("equipment_model_serial")).trim(),
+          recurrence: String(formData.get("recurrence")).trim(),
+          first_due_date: formData.get("first_due_date"),
+          description: String(formData.get("description")).trim(),
+        };
+        const saveButton = document.querySelector("#save-schedule");
+        const errorElement = document.querySelector("#schedule-form-error");
+        saveButton.disabled = true;
+        setFormError(errorElement, "");
+        try {
+          const result = scheduleId
+            ? await supabaseClient
+              .from("maintenance_schedules")
+              .update({ ...fields, updated_at: new Date().toISOString() })
+              .eq("id", scheduleId)
+              .select("id")
+              .maybeSingle()
+            : await supabaseClient
+              .from("maintenance_schedules")
+              .insert({ ...fields, created_by: authenticatedUserId, is_active: true })
+              .select("id")
+              .maybeSingle();
+          if (result.error) throw result.error;
+          if (!result.data) throw new Error("No schedule was saved.");
+          scheduleDialog.close();
+          showToast(scheduleId ? "Schedule updated." : "Schedule created.");
+          await loadMaintenanceData();
+        } catch (error) {
+          console.error("Unable to save the maintenance schedule.", error);
+          setFormError(errorElement, "The schedule could not be saved. Check the details and try again.");
+        } finally {
+          saveButton.disabled = false;
+        }
+      }
+
+      async function archiveSchedule(scheduleId) {
+        if (!isAdmin || !scheduleId) return;
+        const schedule = schedules.find((item) => item.id === scheduleId);
+        if (!schedule || !schedule.is_active) return;
+        if (!window.confirm(`Archive "${schedule.title}"? It will remain available for reference.`)) return;
+        try {
+          const { data, error } = await supabaseClient
+            .from("maintenance_schedules")
+            .update({ is_active: false, updated_at: new Date().toISOString() })
+            .eq("id", scheduleId)
+            .select("id")
+            .maybeSingle();
+          if (error) throw error;
+          if (!data) {
+            showToast("The schedule was not archived; it may already be unavailable.");
+            return;
+          }
+          showToast("Schedule archived.");
+          await loadMaintenanceData();
+        } catch (error) {
+          console.error("Unable to archive the maintenance schedule.", error);
+          showToast("The schedule could not be archived. Please try again.");
+        }
+      }
+
+      async function saveOccurrence(event) {
+        event.preventDefault();
+        if (!isAdmin || !occurrenceForm.reportValidity()) return;
+
+        const occurrenceId = document.querySelector("#occurrence-id").value;
+        const formData = new FormData(occurrenceForm);
+        const toIsoTimestamp = (value) => value ? new Date(value).toISOString() : null;
+        const repairId = String(formData.get("repair_id")).trim();
+        const fields = {
+          schedule_id: formData.get("schedule_id"),
+          due_date: formData.get("due_date"),
+          status: String(formData.get("status")).trim(),
+          started_at: toIsoTimestamp(formData.get("started_at")),
+          completed_at: toIsoTimestamp(formData.get("completed_at")),
+          completion_notes: String(formData.get("completion_notes")).trim() || null,
+          repair_id: repairId || null,
+        };
+        const saveButton = document.querySelector("#save-occurrence");
+        const errorElement = document.querySelector("#occurrence-form-error");
+        saveButton.disabled = true;
+        setFormError(errorElement, "");
+        try {
+          const result = occurrenceId
+            ? await supabaseClient
+              .from("maintenance_occurrences")
+              .update(fields)
+              .eq("id", occurrenceId)
+              .select("id")
+              .maybeSingle()
+            : await supabaseClient
+              .from("maintenance_occurrences")
+              .insert(fields)
+              .select("id")
+              .maybeSingle();
+          if (result.error) throw result.error;
+          if (!result.data) throw new Error("No occurrence was saved.");
+          occurrenceDialog.close();
+          showToast(occurrenceId ? "Occurrence updated." : "Occurrence created.");
+          await loadMaintenanceData();
+        } catch (error) {
+          console.error("Unable to save the maintenance occurrence.", error);
+          setFormError(errorElement, "The occurrence could not be saved. Check the details and try again.");
+        } finally {
+          saveButton.disabled = false;
+        }
+      }
+
+      document.querySelector("#add-schedule").addEventListener("click", openNewSchedule);
+      document.querySelector("#add-occurrence").addEventListener("click", openNewOccurrence);
+      scheduleSearch.addEventListener("input", renderSchedules);
+      scheduleStatusFilter.addEventListener("change", renderSchedules);
+      scheduleVesselFilter.addEventListener("change", renderSchedules);
+      scheduleForm.addEventListener("submit", saveSchedule);
+      occurrenceForm.addEventListener("submit", saveOccurrence);
+
+      document.querySelectorAll("[data-close-dialog]").forEach((button) => {
+        button.addEventListener("click", () => button.closest("dialog").close());
+      });
+
+      scheduleTableBody.addEventListener("click", (event) => {
+        const editButton = event.target.closest("[data-edit-schedule]");
+        if (editButton) {
+          const schedule = schedules.find((item) => item.id === editButton.dataset.editSchedule);
+          openEditSchedule(schedule);
+          return;
+        }
+        const archiveButton = event.target.closest("[data-archive-schedule]");
+        if (archiveButton) archiveSchedule(archiveButton.dataset.archiveSchedule);
+      });
+
+      occurrenceTableBody.addEventListener("click", (event) => {
+        const editButton = event.target.closest("[data-edit-occurrence]");
+        if (!editButton) return;
+        const occurrence = occurrences.find((item) => item.id === editButton.dataset.editOccurrence);
+        openEditOccurrence(occurrence);
+      });
+
+      initializeLogoutButtons();
+      initializeProtectedPage().then((authenticatedProfile) => {
+        if (!authenticatedProfile) return;
+        authenticatedUserId = authenticatedProfile.user.id;
+        isAdmin = authenticatedProfile.profile.role === "admin";
+        document.querySelector("#add-schedule").hidden = !isAdmin;
+        document.querySelector("#add-occurrence").hidden = !isAdmin;
+        loadMaintenanceData().catch((error) => {
+          console.error("Unexpected error loading maintenance data.", error);
+          renderScheduleError();
+          renderOccurrenceError();
+          setSummaryUnavailable();
+        });
+      });
+    </script>
+  </body>
+</html>
