@@ -173,8 +173,41 @@
       }
 
       .workspace-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         color: #858e98;
         font-size: 10px;
+      }
+
+      .workspace-status::before {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #4a9d77;
+        content: "";
+      }
+
+      .logout-link {
+        display: flex;
+        min-height: 41px;
+        align-items: center;
+        gap: 11px;
+        padding: 0 12px;
+        border-radius: 7px;
+        color: #66717d;
+        font-size: 12px;
+        text-decoration: none;
+      }
+
+      .logout-link:hover {
+        background: #f8eeee;
+        color: var(--maroon);
+      }
+
+      .logout-link svg {
+        width: 18px;
+        height: 18px;
       }
 
       .main-area {
@@ -193,6 +226,7 @@
         min-height: 49px;
         align-items: center;
         justify-content: space-between;
+        gap: 20px;
         border-bottom: 1px solid #eceef1;
       }
 
@@ -217,21 +251,124 @@
       .topbar-actions {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 15px;
       }
 
-      .topbar-user {
+      .today-label {
+        padding: 8px 11px;
+        border: 1px solid #e8eaee;
+        border-radius: 7px;
+        background: #fff;
+        color: #89929d;
+        font-size: 11px;
+      }
+
+      .notification-wrap {
+        position: relative;
+      }
+
+      .icon-button {
+        position: relative;
+        display: grid;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border: 1px solid #e8eaee;
+        border-radius: 9px;
+        background: #fff;
+        color: #626d79;
+        cursor: pointer;
+      }
+
+      .icon-button:hover,
+      .icon-button[aria-expanded="true"] {
+        border-color: #e1cbcd;
+        color: var(--maroon);
+      }
+
+      .icon-button svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .notification-dot {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 7px;
+        height: 7px;
+        border: 1.5px solid #fff;
+        border-radius: 50%;
+        background: #b94141;
+      }
+
+      .notification-panel {
+        position: absolute;
+        z-index: 8;
+        top: calc(100% + 10px);
+        right: 0;
+        width: min(310px, calc(100vw - 40px));
+        padding: 16px;
+        border: 1px solid #e8eaee;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 12px 34px rgb(34 41 49 / 12%);
+      }
+
+      .notification-panel[hidden] {
+        display: none;
+      }
+
+      .notification-panel h3 {
+        margin: 0 0 12px;
+        font-size: 12px;
+        font-weight: 670;
+      }
+
+      .notification-item {
+        display: flex;
+        gap: 10px;
+        padding: 11px 0;
+        border-top: 1px solid #f0f1f3;
+      }
+
+      .notification-item:first-of-type {
+        border-top: 0;
+      }
+
+      .notification-indicator {
+        width: 7px;
+        height: 7px;
+        flex: 0 0 auto;
+        margin-top: 5px;
+        border-radius: 50%;
+        background: #d29b35;
+      }
+
+      .notification-item strong {
+        display: block;
+        color: #434d58;
+        font-size: 11px;
+        font-weight: 610;
+      }
+
+      .notification-item span {
+        display: block;
+        margin-top: 4px;
+        color: #929aa4;
+        font-size: 10px;
+        line-height: 1.5;
+      }
+
+      .user-menu {
         display: inline-flex;
         align-items: center;
         gap: 9px;
-        padding-left: 12px;
+        padding-left: 13px;
         border-left: 1px solid #e7e9ed;
-        color: #39434e;
-        font-size: 11px;
-        font-weight: 630;
       }
 
-      .topbar-avatar {
+      .avatar {
         display: grid;
         width: 34px;
         height: 34px;
@@ -241,6 +378,22 @@
         color: var(--maroon);
         font-size: 11px;
         font-weight: 700;
+      }
+
+      .user-details {
+        display: grid;
+        gap: 3px;
+      }
+
+      .user-details strong {
+        color: #39434e;
+        font-size: 11px;
+        font-weight: 630;
+      }
+
+      .user-details span {
+        color: #959da7;
+        font-size: 9px;
       }
 
       .page-header {
@@ -400,12 +553,13 @@
       }
 
       .table-scroll {
-        overflow-x: auto;
+        overflow-x: hidden;
       }
 
       .owners-table {
         width: 100%;
-        min-width: 980px;
+        min-width: 0;
+        table-layout: fixed;
         border-collapse: collapse;
         text-align: left;
         white-space: nowrap;
@@ -413,20 +567,39 @@
 
       .owners-table th {
         height: 46px;
-        padding: 0 16px;
+        padding: 0 8px;
         background: #fafbfc;
         color: #858f9a;
-        font-size: 9px;
+        overflow: hidden;
+        font-size: 8px;
         font-weight: 640;
+        text-overflow: ellipsis;
       }
 
       .owners-table td {
         height: 64px;
-        padding: 0 16px;
+        padding: 0 8px;
         border-top: 1px solid #eff0f2;
         color: #616d79;
-        font-size: 10px;
+        overflow: hidden;
+        font-size: 9px;
+        text-overflow: ellipsis;
       }
+
+      .owners-table th:nth-child(1),
+      .owners-table td:nth-child(1) { width: 14%; }
+      .owners-table th:nth-child(2),
+      .owners-table td:nth-child(2) { width: 16%; }
+      .owners-table th:nth-child(3),
+      .owners-table td:nth-child(3) { width: 14%; }
+      .owners-table th:nth-child(4),
+      .owners-table td:nth-child(4) { width: 10%; }
+      .owners-table th:nth-child(5),
+      .owners-table td:nth-child(5) { width: 9%; }
+      .owners-table th:nth-child(6),
+      .owners-table td:nth-child(6) { width: 10%; }
+      .owners-table th:nth-child(7),
+      .owners-table td:nth-child(7) { width: 27%; }
 
       .owners-table tbody tr {
         transition: background 130ms ease;
@@ -495,19 +668,20 @@
       .row-actions {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 3px;
       }
 
       .owner-action {
-        min-height: 27px;
-        padding: 0 9px;
+        min-height: 25px;
+        padding: 0 5px;
         border: 1px solid #d7dce2;
         border-radius: 5px;
         background: #fff;
         color: #59636f;
-        font-size: 9px;
+        font-size: 8px;
         font-weight: 620;
         cursor: pointer;
+        white-space: nowrap;
       }
 
       .owner-action.approve {
@@ -653,7 +827,7 @@
           padding: 20px 14px;
         }
 
-        .topbar-user,
+        .user-menu,
         .topbar-actions .today-label {
           display: none;
         }
@@ -711,10 +885,22 @@
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4.3" width="14" height="12.2" rx="1.7" stroke="currentColor" stroke-width="1.4" /><path d="M6.5 2.8v3M13.5 2.8v3M3.2 8h13.6" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" /></svg>
             Bookings
           </a>
+          <a class="nav-item" href="maintenance.html">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M11.5 3.2a4.2 4.2 0 0 0-5.3 5.3l-3.1 3.1a1.8 1.8 0 0 0 2.5 2.5l3.1-3.1a4.2 4.2 0 0 0 5.3-5.3L11.6 8l-2.2-2.2 2.1-2.6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" /><path d="m4.2 13.8 1.9-1.9" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" /></svg>
+            Maintenance
+          </a>
           <a class="nav-item" href="repair-history.html">
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 4.2h8.7a2.1 2.1 0 0 1 2.1 2.1v9.5H6.1A2.1 2.1 0 0 1 4 13.7V4.2Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.35" /><path d="M6.7 7h5.1M6.7 9.8h5.1M6.7 12.6H10" stroke="currentColor" stroke-linecap="round" stroke-width="1.35" /></svg>
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.1 5.2h13.8M3.1 9.9h13.8M3.1 14.6h8" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" /><circle cx="15" cy="14.6" r="2" stroke="currentColor" stroke-width="1.4" /></svg>
             Repair History
           </a>
+          <button class="nav-item" type="button" data-section="Reports">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 16.5V10M8 16.5V6.5M12 16.5V9M16 16.5V3.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" /><path d="M2.8 17.2h14.4" stroke="currentColor" stroke-linecap="round" stroke-width="1.3" /></svg>
+            Reports
+          </button>
+          <button class="nav-item" type="button" data-section="Settings">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.4" /><path d="M10 2.8v1.1M10 16.1v1.1M17.2 10h-1.1M3.9 10H2.8M15.1 4.9l-.8.8M5.7 14.3l-.8.8M15.1 15.1l-.8-.8M5.7 5.7l-.8-.8" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" /><circle cx="10" cy="10" r="5.6" stroke="currentColor" stroke-width="1.4" /></svg>
+            Settings
+          </button>
         </nav>
         <div class="sidebar-bottom">
           <div class="workspace-card">
@@ -722,6 +908,10 @@
             <span class="workspace-name">OBM Technic</span>
             <span class="workspace-status">Workspace active</span>
           </div>
+          <a class="logout-link" href="index.html" data-logout>
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8.1 4H4.4a1.4 1.4 0 0 0-1.4 1.4v9.2A1.4 1.4 0 0 0 4.4 16h3.7M12.2 6.2l3.8 3.8-3.8 3.8M7.1 10h8.7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" /></svg>
+            Log Out
+          </a>
         </div>
       </aside>
 
@@ -736,7 +926,21 @@
             </nav>
             <div class="topbar-actions">
               <span class="today-label" id="topbar-date"></span>
-              <span class="topbar-user"><span class="topbar-avatar">AD</span> Admin</span>
+              <div class="notification-wrap">
+                <button class="icon-button" id="notification-toggle" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-panel">
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15.8 7.9a5.8 5.8 0 0 0-11.6 0c0 6-2 6-2 7.3h15.6c0-1.3-2-1.3-2-7.3ZM8 17.1h4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" /></svg>
+                  <span class="notification-dot" aria-hidden="true"></span>
+                </button>
+                <section class="notification-panel" id="notification-panel" aria-label="Notifications" hidden>
+                  <h3>Notifications</h3>
+                  <div class="notification-item"><span class="notification-indicator" aria-hidden="true"></span><div><strong>Owner account awaiting review</strong><span>New owner registration submitted</span></div></div>
+                  <div class="notification-item"><span class="notification-indicator" aria-hidden="true"></span><div><strong>Repair record awaiting review</strong><span>MV Eastern Star · Updated yesterday</span></div></div>
+                </section>
+              </div>
+              <div class="user-menu">
+                <span class="avatar" aria-hidden="true">AU</span>
+                <span class="user-details"><strong>Admin User</strong><span>Administrator</span></span>
+              </div>
             </div>
           </header>
 
@@ -976,6 +1180,20 @@
       document.querySelector("#add-owner").addEventListener("click", () =>
         showToast("Add owner workflow"),
       );
+      const notificationToggle = document.querySelector("#notification-toggle");
+      const notificationPanel = document.querySelector("#notification-panel");
+      notificationToggle.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const isOpen = notificationToggle.getAttribute("aria-expanded") === "true";
+        notificationToggle.setAttribute("aria-expanded", String(!isOpen));
+        notificationPanel.hidden = isOpen;
+      });
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest(".notification-wrap")) {
+          notificationToggle.setAttribute("aria-expanded", "false");
+          notificationPanel.hidden = true;
+        }
+      });
       renderOwners();
     </script>
   </body>

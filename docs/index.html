@@ -281,6 +281,36 @@
         margin-top: 1px;
       }
 
+      .owner-status-banner {
+        padding: 11px 12px;
+        border: 1px solid;
+        border-radius: 8px;
+        font-size: 11px;
+        line-height: 1.55;
+      }
+
+      .owner-status-banner[hidden] {
+        display: none;
+      }
+
+      .owner-status-banner.pending {
+        border-color: #f59e0b;
+        background: #fef3c7;
+        color: #92400e;
+      }
+
+      .owner-status-banner.rejected {
+        border-color: #ef4444;
+        background: #fee2e2;
+        color: #991b1b;
+      }
+
+      .owner-status-banner.suspended {
+        border-color: #d1d5db;
+        background: #f3f4f6;
+        color: #92400e;
+      }
+
       .login-form {
         display: grid;
         gap: 19px;
@@ -832,6 +862,13 @@
                 />
               </svg>
             </button>
+            <div
+              class="owner-status-banner"
+              id="owner-status-banner"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
           </form>
 
           <div class="access-divider guest-divider" aria-hidden="true">OR</div>
@@ -887,11 +924,54 @@
       const accessToggle = document.querySelector("#access-toggle");
       const accessDetails = document.querySelector("#access-details");
       const loginButton = loginForm.querySelector('button[type="submit"]');
+      const ownerStatusBanner = document.querySelector("#owner-status-banner");
 
       function clearLoginError() {
         errorBanner.hidden = true;
         usernameInput.removeAttribute("aria-invalid");
         passwordInput.removeAttribute("aria-invalid");
+      }
+
+      function clearOwnerStatusBanner() {
+        ownerStatusBanner.hidden = true;
+        ownerStatusBanner.textContent = "";
+        ownerStatusBanner.className = "owner-status-banner";
+      }
+
+      function showOwnerStatusBanner(status) {
+        const messages = {
+          pending:
+            "Your account is pending admin approval. Please wait for an administrator to approve your account.",
+          rejected:
+            "Your registration was not approved. Please contact OBM Technic.",
+          suspended:
+            "Your account has been suspended. Please contact OBM Technic.",
+        };
+        const normalizedStatus = String(status || "").toLowerCase();
+        if (!messages[normalizedStatus]) {
+          return false;
+        }
+        ownerStatusBanner.className =
+          `owner-status-banner ${normalizedStatus}`;
+        ownerStatusBanner.textContent = messages[normalizedStatus];
+        ownerStatusBanner.hidden = false;
+        return true;
+      }
+
+      function findRegisteredOwnerStatus(email) {
+        try {
+          const registrations = JSON.parse(
+            localStorage.getItem("vesselsync-owner-registrations") || "[]",
+          );
+          const owner = registrations.find(
+            (registration) =>
+              String(registration.email || "").toLowerCase() ===
+              String(email).toLowerCase(),
+          );
+          return owner ? owner.status : null;
+        } catch (_) {
+          return null;
+        }
       }
 
       function showLoginError(message) {
@@ -902,6 +982,7 @@
       loginForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         clearLoginError();
+        clearOwnerStatusBanner();
 
         const email = usernameInput.value.trim();
         const password = passwordInput.value;
@@ -913,6 +994,11 @@
 
         if (!hasEmail || !hasPassword) {
           showLoginError("Enter your email and password to continue.");
+          return;
+        }
+
+        const ownerStatus = findRegisteredOwnerStatus(email);
+        if (showOwnerStatusBanner(ownerStatus)) {
           return;
         }
 
@@ -973,8 +1059,14 @@
         }
       });
 
-      usernameInput.addEventListener("input", clearLoginError);
-      passwordInput.addEventListener("input", clearLoginError);
+      usernameInput.addEventListener("input", () => {
+        clearLoginError();
+        clearOwnerStatusBanner();
+      });
+      passwordInput.addEventListener("input", () => {
+        clearLoginError();
+        clearOwnerStatusBanner();
+      });
 
       passwordToggle.addEventListener("click", () => {
         const isVisible = passwordInput.type === "text";
