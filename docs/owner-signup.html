@@ -180,6 +180,13 @@
 
       .form-error[hidden] { display: none; }
 
+      .form-status {
+        margin: -8px 0 0;
+        color: #46515d;
+        font-size: 11px;
+        line-height: 1.55;
+      }
+
       .submit-button,
       .secondary-button,
       .pending-button {
@@ -311,35 +318,35 @@
         <p class="signup-subtitle">Register to track your vessels, bookings, and repair history.</p>
 
         <form class="signup-form" id="owner-signup-form" novalidate>
-          <div class="field">
+          <div class="field" data-full-name-field>
             <label for="full-name">Full name</label>
             <div class="input-wrap">
               <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="6.3" r="3" stroke="currentColor" stroke-width="1.45" /><path d="M3.8 16.7c.5-3 2.6-4.7 6.2-4.7s5.7 1.7 6.2 4.7" stroke="currentColor" stroke-linecap="round" stroke-width="1.45" /></svg>
               <input id="full-name" name="fullName" type="text" autocomplete="name" placeholder="e.g. Ahmad bin Ismail" required />
             </div>
           </div>
-          <div class="field">
+          <div class="field" data-email-field>
             <label for="email">Email</label>
             <div class="input-wrap">
               <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.8" y="4.2" width="14.4" height="11.6" rx="1.7" stroke="currentColor" stroke-width="1.45" /><path d="m3.7 5.3 6.3 5 6.3-5" stroke="currentColor" stroke-linejoin="round" stroke-width="1.45" /></svg>
               <input id="email" name="email" type="email" autocomplete="email" placeholder="e.g. ahmad@company.com" required />
             </div>
           </div>
-          <div class="field">
+          <div class="field" data-company-field>
             <label for="company">Organisation Name</label>
             <div class="input-wrap">
               <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.5 17V5h8v12M11.5 8.5h5V17M6.5 8h2M6.5 11h2M6.5 14h2M13.5 11.5h1M13.5 14.5h1" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" /></svg>
               <input id="company" name="company" type="text" autocomplete="organization" placeholder="e.g. Ahmad Marine Services" required />
             </div>
           </div>
-          <div class="field">
+          <div class="field" data-phone-field>
             <label for="phone">Phone <span class="optional">(optional)</span></label>
             <div class="input-wrap">
               <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6.2 3.2 8 7l-1.5 1.5c.9 2.1 2.9 4.1 5 5L13 12l3.8 1.8-.6 2.2c-.2.8-1 1.3-1.8 1.1C8.8 16.1 3.9 11.2 2.9 5.6c-.2-.8.3-1.6 1.1-1.8l2.2-.6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" /></svg>
               <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="e.g. 012-345 6789" />
             </div>
           </div>
-          <div class="field">
+          <div class="field" data-password-field>
             <label for="password">Password</label>
             <div class="input-wrap">
               <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.7" y="8.2" width="12.6" height="8.5" rx="1.6" stroke="currentColor" stroke-width="1.45" /><path d="M6.5 8.2V6a3.5 3.5 0 0 1 7 0v2.2" stroke="currentColor" stroke-width="1.45" /></svg>
@@ -347,7 +354,7 @@
               <button class="password-toggle" type="button" data-toggle-password="password" aria-label="Show password" aria-pressed="false">Show</button>
             </div>
           </div>
-          <div class="field">
+          <div class="field" data-confirm-password-field>
             <label for="confirm-password">Confirm password</label>
             <div class="input-wrap">
               <svg class="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.7" y="8.2" width="12.6" height="8.5" rx="1.6" stroke="currentColor" stroke-width="1.45" /><path d="M6.5 8.2V6a3.5 3.5 0 0 1 7 0v2.2" stroke="currentColor" stroke-width="1.45" /></svg>
@@ -356,15 +363,18 @@
             </div>
           </div>
           <p class="form-error" id="form-error" role="alert" hidden></p>
+          <p class="form-status" id="form-status" role="status" aria-live="polite" hidden></p>
           <button class="submit-button" type="submit">
             Create Account
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 10h10m-4-4 4 4-4 4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" /></svg>
           </button>
-          <p class="registration-note">By registering, your account will be reviewed by an administrator before activation.</p>
+          <p class="registration-note">After email verification, submit your organisation details for administrator review.</p>
           <div class="divider" aria-hidden="true">OR</div>
           <a class="secondary-button" href="index.html">Back to Sign In</a>
         </form>
-        <p class="signin-link"><a href="index.html">Already registered? Sign in</a></p>
+        <p class="signin-link" id="signin-link">
+          <a href="#" id="signin-toggle">Already verified your email? Sign in to submit your application</a>
+        </p>
       </section>
 
       <section class="pending-card" id="pending-card" aria-labelledby="pending-title" hidden>
@@ -378,11 +388,124 @@
       </section>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
     <script>
       const form = document.querySelector("#owner-signup-form");
       const password = document.querySelector("#password");
       const confirmPassword = document.querySelector("#confirm-password");
       const formError = document.querySelector("#form-error");
+      const formStatus = document.querySelector("#form-status");
+      const submitButton = form.querySelector('[type="submit"]');
+      const signinLink = document.querySelector("#signin-link");
+      const signinToggle = document.querySelector("#signin-toggle");
+      const registrationCard = document.querySelector("#registration-card");
+      const pendingCard = document.querySelector("#pending-card");
+      const fullNameInput = document.querySelector("#full-name");
+      const emailInput = document.querySelector("#email");
+      const companyInput = document.querySelector("#company");
+      const phoneInput = document.querySelector("#phone");
+      const fields = {
+        fullName: document.querySelector("[data-full-name-field]"),
+        email: document.querySelector("[data-email-field]"),
+        company: document.querySelector("[data-company-field]"),
+        phone: document.querySelector("[data-phone-field]"),
+        password: document.querySelector("[data-password-field]"),
+        confirmPassword: document.querySelector("[data-confirm-password-field]"),
+      };
+      let mode = "signup";
+
+      function showError(message) {
+        formError.textContent = message;
+        formError.hidden = false;
+        formStatus.hidden = true;
+      }
+
+      function showStatus(message) {
+        formStatus.textContent = message;
+        formStatus.hidden = false;
+        formError.hidden = true;
+      }
+
+      function clearMessages() {
+        formError.hidden = true;
+        formStatus.hidden = true;
+      }
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        const isSignup = mode === "signup";
+        const isSignin = mode === "signin";
+        const isApplication = mode === "application";
+
+        fields.fullName.hidden = isSignin;
+        fields.email.hidden = isApplication;
+        fields.company.hidden = isSignin;
+        fields.phone.hidden = isSignin;
+        fields.password.hidden = isApplication;
+        fields.confirmPassword.hidden = !isSignup;
+
+        fullNameInput.required = !isSignin;
+        emailInput.required = !isApplication;
+        companyInput.required = !isSignin;
+        password.required = !isApplication;
+        confirmPassword.required = isSignup;
+
+        submitButton.firstChild.textContent = isSignup
+          ? "Create Account"
+          : isSignin
+            ? "Sign In"
+            : "Submit Organisation Application";
+        signinLink.hidden = isApplication;
+        signinToggle.textContent = isSignin
+          ? "Need an account? Start registration"
+          : "Already verified your email? Sign in to submit your application";
+      }
+
+      function getSupabaseErrorMessage(error, context) {
+        const message = String(error?.message || error || "");
+        const details = `${error?.code || ""} ${message}`.toLowerCase();
+
+        if (
+          context === "signup" &&
+          /already registered|already exists|user exists|duplicate/.test(details)
+        ) {
+          return "An account already exists for this email. Verify your email, then sign in here to continue.";
+        }
+        if (
+          context === "signin" &&
+          /email not confirmed|email_not_confirmed|not verified|unverified/.test(details)
+        ) {
+          return "Your email is not verified yet. Use the verification link sent to your email before signing in.";
+        }
+        if (
+          context === "application" &&
+          /23505|already submitted|already exists|duplicate|pending application/.test(details)
+        ) {
+          return "An organisation application has already been submitted for this account.";
+        }
+        if (
+          error instanceof TypeError ||
+          /failed to fetch|networkerror|network request failed|fetch failed/.test(details)
+        ) {
+          return "A network error prevented the request. Check your connection and try again.";
+        }
+        return message || "The request could not be completed. Please try again.";
+      }
+
+      async function hasAdminOrStaffProfile(userId) {
+        const { data: profile, error } = await supabaseClient
+          .from("profiles")
+          .select("role")
+          .eq("user_id", userId)
+          .maybeSingle();
+
+        if (error) {
+          throw error;
+        }
+
+        return profile?.role === "admin" || profile?.role === "staff";
+      }
 
       document.querySelectorAll("[data-toggle-password]").forEach((button) => {
         button.addEventListener("click", () => {
@@ -395,50 +518,198 @@
         });
       });
 
-      form.addEventListener("submit", (event) => {
+      signinToggle.addEventListener("click", (event) => {
         event.preventDefault();
-        formError.hidden = true;
-        if (!form.checkValidity()) {
-          formError.textContent = "Please complete all required fields.";
-          formError.hidden = false;
-          form.reportValidity();
-          return;
-        }
-        if (password.value.length < 8) {
-          formError.textContent = "Password must be at least 8 characters.";
-          formError.hidden = false;
+        clearMessages();
+        setMode(mode === "signin" ? "signup" : "signin");
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        clearMessages();
+        if (mode === "signup" && password.value && password.value.length < 8) {
+          showError("Password must be at least 8 characters.");
           password.focus();
           return;
         }
-        if (password.value !== confirmPassword.value) {
-          formError.textContent = "Passwords do not match.";
-          formError.hidden = false;
+        if (!form.checkValidity()) {
+          showError("Please complete all required fields.");
+          form.reportValidity();
+          return;
+        }
+        const requiredTextValues =
+          mode === "signin"
+            ? [emailInput.value]
+            : [fullNameInput.value, emailInput.value, companyInput.value];
+        if (requiredTextValues.some((value) => !value.trim())) {
+          showError("Please complete all required fields.");
+          return;
+        }
+        if (mode === "signup" && password.value !== confirmPassword.value) {
+          showError("Passwords do not match.");
           confirmPassword.focus();
           return;
         }
 
-        const owner = {
-          id: `owner-${Date.now()}`,
-          name: document.querySelector("#full-name").value.trim(),
-          email: document.querySelector("#email").value.trim(),
-          company: document.querySelector("#company").value.trim() || "—",
-          phone: document.querySelector("#phone").value.trim(),
-          vessels: 0,
-          status: "pending",
-          registered: new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date()),
-          reference: "OWN-2026-001",
-        };
+        submitButton.disabled = true;
+        submitButton.setAttribute("aria-busy", "true");
         try {
-          const key = "vesselsync-owner-registrations";
-          const existing = JSON.parse(localStorage.getItem(key) || "[]");
-          localStorage.setItem(key, JSON.stringify([...existing, owner]));
-        } catch (error) {
-          console.error("Unable to save owner registration.", error);
-        }
+          if (mode === "signup") {
+            const { data, error } = await supabaseClient.auth.signUp({
+              email: emailInput.value.trim(),
+              password: password.value,
+              options: {
+                data: { full_name: fullNameInput.value.trim() },
+                emailRedirectTo: "http://localhost:3000/owner-signup.html",
+              },
+            });
 
-        document.querySelector("#registration-card").hidden = true;
-        document.querySelector("#pending-card").hidden = false;
+            if (error) {
+              showError(getSupabaseErrorMessage(error, "signup"));
+              return;
+            }
+            if (data.user?.identities?.length === 0) {
+              showError(
+                "An account already exists for this email. Verify your email, then sign in here to continue.",
+              );
+              return;
+            }
+            if (!data.user) {
+              showError("The account could not be created. Please try again.");
+              return;
+            }
+
+            password.value = "";
+            confirmPassword.value = "";
+            setMode("signin");
+            showStatus(
+              "Account created. Check your inbox and verify your email, then enter your password here to sign in and submit your organisation application.",
+            );
+            return;
+          }
+
+          if (mode === "signin") {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({
+              email: emailInput.value.trim(),
+              password: password.value,
+            });
+
+            if (error) {
+              showError(getSupabaseErrorMessage(error, "signin"));
+              return;
+            }
+            if (!data.user) {
+              showError("Sign-in could not be completed. Please try again.");
+              return;
+            }
+            if (!data.user.email_confirmed_at) {
+              showError(
+                "Your email is not verified yet. Use the verification link sent to your email before signing in.",
+              );
+              return;
+            }
+
+            if (await hasAdminOrStaffProfile(data.user.id)) {
+              setMode("signin");
+              showError("Admin and Staff accounts cannot submit an Owner application.");
+              return;
+            }
+
+            emailInput.value = data.user.email || emailInput.value;
+            fullNameInput.value =
+              fullNameInput.value || data.user.user_metadata?.full_name || "";
+            password.value = "";
+            setMode("application");
+            showStatus("Email verified. Complete and submit your organisation application.");
+            return;
+          }
+
+          const { data: authData, error: authError } =
+            await supabaseClient.auth.getUser();
+          if (authError) {
+            showError(getSupabaseErrorMessage(authError, "signin"));
+            return;
+          }
+          if (!authData.user || !authData.user.email_confirmed_at) {
+            setMode("signin");
+            showError(
+              authData.user
+                ? "Your email is not verified yet. Use the verification link sent to your email before signing in."
+                : "Your sign-in session has ended. Sign in again to submit your application.",
+            );
+            return;
+          }
+          if (await hasAdminOrStaffProfile(authData.user.id)) {
+            setMode("signin");
+            showError("Admin and Staff accounts cannot submit an Owner application.");
+            return;
+          }
+
+          const { error } = await supabaseClient.rpc(
+            "submit_owner_application",
+            {
+              p_organisation_name: companyInput.value.trim(),
+              p_contact_person: fullNameInput.value.trim(),
+              p_phone: phoneInput.value.trim(),
+            },
+          );
+          if (error) {
+            showError(getSupabaseErrorMessage(error, "application"));
+            return;
+          }
+
+          registrationCard.hidden = true;
+          pendingCard.hidden = false;
+        } catch (error) {
+          const context =
+            mode === "application" ? "application" : mode === "signin" ? "signin" : "signup";
+          showError(getSupabaseErrorMessage(error, context));
+        } finally {
+          submitButton.disabled = false;
+          submitButton.removeAttribute("aria-busy");
+        }
       });
+
+      async function initializeRegistration() {
+        submitButton.disabled = true;
+        try {
+          const { data, error } = await supabaseClient.auth.getUser();
+          if (error) {
+            if (error.name === "AuthSessionMissingError") {
+              return;
+            }
+            showError(getSupabaseErrorMessage(error, "signin"));
+            return;
+          }
+          if (!data.user) {
+            return;
+          }
+          if (!data.user.email_confirmed_at) {
+            setMode("signin");
+            showStatus(
+              "Verify your email before signing in. After verification, sign in here to submit your organisation application.",
+            );
+            return;
+          }
+          if (await hasAdminOrStaffProfile(data.user.id)) {
+            setMode("signin");
+            showError("Admin and Staff accounts cannot submit an Owner application.");
+            return;
+          }
+
+          emailInput.value = data.user.email || "";
+          fullNameInput.value =
+            fullNameInput.value || data.user.user_metadata?.full_name || "";
+          setMode("application");
+        } catch (error) {
+          showError(getSupabaseErrorMessage(error, "signin"));
+        } finally {
+          submitButton.disabled = false;
+        }
+      }
+
+      setMode("signup");
+      initializeRegistration();
     </script>
   </body>
 </html>
