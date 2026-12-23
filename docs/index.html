@@ -997,11 +997,6 @@
           return;
         }
 
-        const ownerStatus = findRegisteredOwnerStatus(email);
-        if (showOwnerStatusBanner(ownerStatus)) {
-          return;
-        }
-
         loginButton.disabled = true;
         loginButton.setAttribute("aria-busy", "true");
 
@@ -1026,7 +1021,7 @@
 
           const { data: profile, error: profileError } = await supabaseClient
             .from("profiles")
-            .select("role")
+            .select("role, owner_id")
             .eq("user_id", user.id)
             .maybeSingle();
 
@@ -1038,18 +1033,40 @@
           }
 
           if (!profile) {
-            showLoginError("Your account does not have a profile yet. Please contact an administrator.");
+            if (!showOwnerStatusBanner(findRegisteredOwnerStatus(email))) {
+              showLoginError("Your account does not have a profile yet. Please contact an administrator.");
+            }
             await supabaseClient.auth.signOut();
             return;
           }
 
-          if (profile.role !== "admin" && profile.role !== "staff") {
+          if (profile.role === "owner") {
+            const isValidOwnerId =
+              typeof profile.owner_id === "string" &&
+              /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+                profile.owner_id,
+              );
+            if (!isValidOwnerId) {
+              showLoginError(
+                "Your Owner account is not linked to an organisation. Please contact an administrator.",
+              );
+              await supabaseClient.auth.signOut();
+              return;
+            }
+
+            window.location.assign("owner-dashboard.html");
+            return;
+          }
+
+          if (profile.role === "admin" || profile.role === "staff") {
+            window.location.assign("dashboard-vessel-list.html");
+            return;
+          }
+
+          if (!showOwnerStatusBanner(findRegisteredOwnerStatus(email))) {
             showLoginError("Your account has an invalid role. Please contact an administrator.");
-            await supabaseClient.auth.signOut();
-            return;
           }
-
-          window.location.assign("dashboard-vessel-list.html");
+          await supabaseClient.auth.signOut();
         } catch (error) {
           console.error("Unexpected login error.", error);
           showLoginError("Login is temporarily unavailable. Please try again.");

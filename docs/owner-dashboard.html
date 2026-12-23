@@ -211,7 +211,7 @@
         </header>
 
         <section class="welcome">
-          <h1>Welcome back, <span>Ahmad</span></h1>
+          <h1>Welcome back, <span id="owner-full-name"></span></h1>
           <p>Here's an overview of your vessels and bookings.</p>
         </section>
 
@@ -246,9 +246,26 @@
         </section>
       </div>
     </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
     <script>
-      document.querySelector("#today-label").textContent =
-        new Intl.DateTimeFormat("en", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date());
+      (async () => {
+        const ownerSession = await initializeOwnerProtectedPage();
+        if (!ownerSession) return;
+
+        const authenticatedOwnerProfile = ownerSession.profile;
+        const ownerId = authenticatedOwnerProfile.owner_id;
+        document.querySelector("#owner-full-name").textContent =
+          authenticatedOwnerProfile.full_name?.trim() || "Owner";
+
+        document.querySelector("#today-label").textContent =
+          new Intl.DateTimeFormat("en", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          }).format(new Date());
+      })();
     </script>
   </body>
 </html>

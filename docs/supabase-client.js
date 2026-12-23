@@ -97,6 +97,50 @@ async function initializeProtectedPage() {
   }
 }
 
+function isValidOwnerId(ownerId) {
+  return (
+    typeof ownerId === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ownerId)
+  );
+}
+
+async function initializeOwnerProtectedPage() {
+  try {
+    const { data: authData, error: authError } =
+      await supabaseClient.auth.getUser();
+
+    if (authError) {
+      throw authError;
+    }
+
+    if (!authData.user) {
+      window.location.replace(LOGIN_PAGE);
+      return null;
+    }
+
+    const { data: profile, error: profileError } = await supabaseClient
+      .from("profiles")
+      .select("full_name, role, owner_id")
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      throw profileError;
+    }
+
+    if (!profile || profile.role !== "owner" || !isValidOwnerId(profile.owner_id)) {
+      window.location.replace(LOGIN_PAGE);
+      return null;
+    }
+
+    return { user: authData.user, profile };
+  } catch (error) {
+    console.error("Unable to initialize the Owner page.", error);
+    window.location.replace(LOGIN_PAGE);
+    return null;
+  }
+}
+
 function initializeLogoutButtons() {
   document.querySelectorAll("[data-logout]").forEach((button) => {
     button.addEventListener("click", async (event) => {
