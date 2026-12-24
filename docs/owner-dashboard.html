@@ -140,7 +140,9 @@
         border-radius: 20px; background: #d1fae5; color: #065f46; font-size: 9px; font-weight: 630;
       }
       .status-pending { background: #fef3c7; color: #92400e; }
-      .status-completed { background: #d1fae5; color: #065f46; }
+      .status-approved { background: #d1fae5; color: #065f46; }
+      .status-rejected { background: #fee2e2; color: #991b1b; }
+      .status-unknown { background: #e5e7eb; color: #374151; }
       .view-button {
         display: inline-flex; min-height: 27px; align-items: center; padding: 0 10px;
         border: 1px solid #d7dce2; border-radius: 5px; background: #fff;
@@ -217,7 +219,7 @@
 
         <section class="metrics-grid" aria-label="Owner summary">
           <article class="metric-card"><div><span class="metric-label">My Vessels</span><strong class="metric-value" id="owner-vessel-count">...</strong></div><span class="metric-icon"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m2.8 11.1 1.8-6.3h10.8l1.8 6.3-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" /></svg></span></article>
-          <article class="metric-card"><div><span class="metric-label">My Bookings</span><strong class="metric-value">2</strong></div><span class="metric-icon"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4.3" width="14" height="12.2" rx="1.7" stroke="currentColor" stroke-width="1.4" /></svg></span></article>
+          <article class="metric-card"><div><span class="metric-label">My Bookings</span><strong class="metric-value" id="owner-booking-count">...</strong></div><span class="metric-icon"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4.3" width="14" height="12.2" rx="1.7" stroke="currentColor" stroke-width="1.4" /></svg></span></article>
           <article class="metric-card"><div><span class="metric-label">Pending Requests</span><strong class="metric-value">1</strong></div><span class="metric-icon"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.4" /><path d="M10 6.5V10l2.5 1.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" /></svg></span></article>
           <article class="metric-card"><div><span class="metric-label">Completed Repairs</span><strong class="metric-value">1</strong></div><span class="metric-icon"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.4" /><path d="m6.8 10.2 2 2 4.4-4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" /></svg></span></article>
         </section>
@@ -238,10 +240,9 @@
           <header class="section-heading"><h2>My Bookings</h2><a href="owner-bookings.html">View all</a></header>
           <div class="table-scroll">
             <table>
-              <thead><tr><th>Booking Ref</th><th>Vessel</th><th>Service</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody>
-                <tr><td>TEST-00-005</td><td>Ahmad Test Boat</td><td>Engine Repair</td><td>Dec 20, 2026</td><td><span class="status-badge status-pending">Pending</span></td><td><a class="view-button" href="owner-bookings.html">View</a></td></tr>
-                <tr><td>TEST-00-004</td><td>Ahmad Test Boat</td><td>Hull Inspection</td><td>Dec 5, 2026</td><td><span class="status-badge status-completed">Completed</span></td><td><a class="view-button" href="owner-repair-history.html">View</a></td></tr>
+              <thead><tr><th>Vessel</th><th>Service</th><th>Preferred Date</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="owner-bookings-body">
+                <tr><td colspan="5" role="status">Loading your bookings...</td></tr>
               </tbody>
             </table>
           </div>
@@ -270,6 +271,8 @@
 
         const vesselsBody = document.querySelector("#owner-vessels-body");
         const vesselCount = document.querySelector("#owner-vessel-count");
+        const bookingsBody = document.querySelector("#owner-bookings-body");
+        const bookingCount = document.querySelector("#owner-booking-count");
 
         const showVesselMessage = (message) => {
           const row = document.createElement("tr");
@@ -280,6 +283,97 @@
           row.append(cell);
           vesselsBody.replaceChildren(row);
         };
+
+        const showBookingMessage = (message, role = "status") => {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 5;
+          cell.setAttribute("role", role);
+          cell.textContent = message;
+          row.append(cell);
+          bookingsBody.replaceChildren(row);
+        };
+
+        const formatBookingDate = (value) => {
+          if (!value) return "-";
+
+          const date = new Date(`${String(value).slice(0, 10)}T00:00:00Z`);
+          if (Number.isNaN(date.getTime())) return String(value);
+
+          return new Intl.DateTimeFormat("en", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(date);
+        };
+
+        const loadOwnerBookings = async () => {
+          try {
+            const { data, error, count } = await supabaseClient
+              .from("bookings")
+              .select(
+                "id, service_type, preferred_date, status, created_at, vessels!inner(vessel_name, registration_number)",
+                { count: "exact" },
+              )
+              .eq("vessels.owner_id", authenticatedOwnerProfile.owner_id)
+              .order("created_at", { ascending: false })
+              .limit(5);
+
+            if (error) {
+              throw error;
+            }
+            if (count === null) {
+              throw new Error("Supabase did not return the Owner booking count.");
+            }
+
+            const bookings = data ?? [];
+            bookingCount.textContent = String(count);
+
+            if (bookings.length === 0) {
+              showBookingMessage("No bookings found.");
+              return;
+            }
+
+            bookingsBody.replaceChildren(
+              ...bookings.map((booking) => {
+                const row = document.createElement("tr");
+                const vesselCell = document.createElement("td");
+                vesselCell.textContent = booking.vessels?.vessel_name || "-";
+                const serviceCell = document.createElement("td");
+                serviceCell.textContent = booking.service_type || "-";
+                const dateCell = document.createElement("td");
+                dateCell.textContent = formatBookingDate(booking.preferred_date);
+                const statusCell = document.createElement("td");
+                const statusBadge = document.createElement("span");
+                const status = String(booking.status || "Unknown");
+                const normalizedStatus = status.toLowerCase();
+                statusBadge.className = "status-badge";
+                statusBadge.classList.add(
+                  ["pending", "approved", "rejected"].includes(normalizedStatus)
+                    ? `status-${normalizedStatus}`
+                    : "status-unknown",
+                );
+                statusBadge.textContent = status;
+                statusCell.append(statusBadge);
+                const actionsCell = document.createElement("td");
+                const viewLink = document.createElement("a");
+                viewLink.className = "view-button";
+                viewLink.href = "owner-bookings.html";
+                viewLink.textContent = "View";
+                actionsCell.append(viewLink);
+                row.append(vesselCell, serviceCell, dateCell, statusCell, actionsCell);
+                return row;
+              }),
+            );
+          } catch (error) {
+            console.error("Failed to load owner bookings:", error);
+            bookingCount.textContent = "—";
+            showBookingMessage("Unable to load your bookings.", "alert");
+          }
+        };
+
+        loadOwnerBookings();
 
         try {
           const { data, error } = await supabaseClient

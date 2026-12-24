@@ -125,13 +125,8 @@
       }
       .status-pending { background: #fef3c7; color: #92400e; }
       .status-approved { background: #d1fae5; color: #065f46; }
-      .status-completed { background: #d1fae5; color: #065f46; }
-      .status-cancelled { background: #e5e7eb; color: #374151; }
-      .quote-link {
-        padding: 0; border: 0; background: transparent; color: var(--maroon);
-        font-size: 10px; font-weight: 620; cursor: pointer;
-      }
-      .quote-link:hover { text-decoration: underline; }
+      .status-rejected { background: #fee2e2; color: #991b1b; }
+      .status-unknown { background: #e5e7eb; color: #374151; }
       .row-actions { display: inline-flex; gap: 5px; }
       .table-button {
         min-height: 27px; padding: 0 9px; border: 1px solid #d7dce2;
@@ -139,8 +134,6 @@
         font-size: 9px; font-weight: 620; cursor: pointer;
       }
       .table-button:hover:not(:disabled) { background: #f7f8fa; }
-      .table-button.cancel-action { color: #dc2626; border-color: #f1b8b8; }
-      .table-button:disabled { color: #a8adb5; border-color: #e5e7eb; background: #f5f6f7; cursor: not-allowed; }
       .empty-row { height: 110px !important; text-align: center; color: #79838e !important; }
 
       .booking-dialog {
@@ -166,20 +159,6 @@
       }
       .booking-details dt { color: #929aa4; }
       .booking-details dd { margin: 0; color: #414b56; }
-      .quote-summary { margin-top: 4px; }
-      .quote-eyebrow {
-        margin: 0 0 12px; color: #929aa4; font-size: 9px;
-        font-weight: 700; letter-spacing: .12em;
-      }
-      .quote-lines { display: grid; gap: 9px; color: #59636f; font-size: 11px; }
-      .quote-line { display: grid; grid-template-columns: 1fr auto; gap: 16px; }
-      .quote-line span:last-child { color: #414b56; font-variant-numeric: tabular-nums; }
-      .quote-total {
-        display: flex; align-items: center; justify-content: space-between;
-        margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e7eb;
-      }
-      .quote-total-label { color: #929aa4; font-size: 10px; }
-      .quote-total-value { color: #202630; font-size: 18px; font-weight: 700; }
       .dialog-actions {
         display: flex; justify-content: flex-end; gap: 20px; margin-top: 20px;
       }
@@ -188,8 +167,6 @@
         font-weight: 620; cursor: pointer;
       }
       .dialog-button.secondary { border: 1px solid #dfe3e8; background: #fff; color: #59636f; }
-      .dialog-button.primary { border: 1px solid var(--maroon); background: var(--maroon); color: #fff; }
-      .dialog-button.primary:hover { background: var(--maroon-dark); }
 
       @media (max-width: 900px) {
         .sidebar { position: static; width: auto; }
@@ -256,23 +233,24 @@
 
         <header class="page-header">
           <h1>My Bookings</h1>
-          <p class="page-subtitle">Track your service requests and quotations.</p>
+          <p class="page-subtitle">Track your service requests and their status.</p>
         </header>
 
         <div class="filter-tabs" role="group" aria-label="Filter bookings">
           <button class="filter-button" type="button" data-status="All" aria-pressed="true">All</button>
           <button class="filter-button" type="button" data-status="Pending" aria-pressed="false">Pending</button>
           <button class="filter-button" type="button" data-status="Approved" aria-pressed="false">Approved</button>
-          <button class="filter-button" type="button" data-status="Completed" aria-pressed="false">Completed</button>
-          <button class="filter-button" type="button" data-status="Cancelled" aria-pressed="false">Cancelled</button>
+          <button class="filter-button" type="button" data-status="Rejected" aria-pressed="false">Rejected</button>
         </div>
 
         <section class="bookings-card" aria-label="Owner bookings">
           <header class="card-toolbar"><h2>My Service Requests</h2></header>
           <div class="table-scroll">
             <table class="bookings-table">
-              <thead><tr><th>Ref</th><th>Vessel</th><th>Service</th><th>Date</th><th>Status</th><th>Quote</th><th>Actions</th></tr></thead>
-              <tbody id="bookings-body"></tbody>
+              <thead><tr><th>Ref</th><th>Vessel</th><th>Service</th><th>Preferred Date</th><th>Preferred Time</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="bookings-body">
+                <tr><td class="empty-row" colspan="7" role="status">Loading your bookings...</td></tr>
+              </tbody>
             </table>
           </div>
         </section>
@@ -283,101 +261,215 @@
       <div class="dialog-content">
         <header class="dialog-header">
           <div class="dialog-title-wrap">
-            <h2 id="dialog-title">Booking TEST-00-005</h2>
+            <h2 id="dialog-title">Booking details</h2>
             <span class="status-badge" id="dialog-status"></span>
           </div>
           <button class="dialog-close" id="dialog-close" type="button" aria-label="Close">&times;</button>
         </header>
         <dl class="booking-details" id="booking-details"></dl>
-        <section class="quote-summary">
-          <p class="quote-eyebrow">QUOTATION SUMMARY</p>
-          <div class="quote-lines">
-            <div class="quote-line"><span>Coolant — Carboxylate Qty 1 × RM 600.00</span><span>= RM 600.00</span></div>
-            <div class="quote-line"><span>Service Labour Qty 1 × RM 50.00</span><span>= RM 50.00</span></div>
-          </div>
-          <div class="quote-total">
-            <span class="quote-total-label">Total Amount</span>
-            <strong class="quote-total-value">RM 650.00</strong>
-          </div>
-        </section>
         <div class="dialog-actions">
-          <button class="dialog-button secondary" id="dialog-cancel" type="button">Cancel</button>
-          <button class="dialog-button primary" id="download-quote" type="button">Download PDF Quote</button>
+          <button class="dialog-button secondary" id="dialog-close-button" type="button">Close</button>
         </div>
       </div>
     </dialog>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
     <script>
-      const bookings = [
-        { ref: "TEST-00-005", vessel: "Ahmad Test Boat", service: "Engine Repair", date: "Dec 20, 2026", status: "Pending", preferredDate: "Dec 20, 2026", description: "Engine diagnostic and repair." },
-        { ref: "TEST-00-004", vessel: "Ahmad Test Boat", service: "Hull Inspection", date: "Dec 5, 2026", status: "Completed", preferredDate: "Dec 5, 2026", description: "Routine hull inspection." },
-        { ref: "TEST-00-003", vessel: "Ahmad Test Boat", service: "Engine Service", date: "Nov 28, 2026", status: "Approved", preferredDate: "Nov 28, 2026", description: "Scheduled engine service." },
-        { ref: "TEST-00-002", vessel: "Ahmad Test Boat", service: "Safety Equipment Check", date: "Nov 20, 2026", status: "Cancelled", preferredDate: "Nov 20, 2026", description: "Safety equipment inspection." },
-      ];
-      let activeStatus = "All";
+      const BOOKING_STATUSES = new Set(["pending", "approved", "rejected"]);
       const body = document.querySelector("#bookings-body");
       const dialog = document.querySelector("#booking-dialog");
+      const dialogTitle = document.querySelector("#dialog-title");
+      const dialogStatus = document.querySelector("#dialog-status");
+      const bookingDetails = document.querySelector("#booking-details");
+      const filterButtons = [...document.querySelectorAll(".filter-button")];
+      let bookings = [];
+      let activeStatus = "all";
 
       document.querySelector("#today-label").textContent =
         new Intl.DateTimeFormat("en", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date());
 
       function statusClass(status) {
-        return `status-${status.toLowerCase()}`;
+        const normalizedStatus = String(status || "").toLowerCase();
+        return BOOKING_STATUSES.has(normalizedStatus)
+          ? `status-${normalizedStatus}`
+          : "status-unknown";
+      }
+
+      function displayValue(value) {
+        return value === null || value === undefined || value === ""
+          ? "—"
+          : String(value);
+      }
+
+      function formatBookingReference(id) {
+        const reference = String(id || "");
+        return reference ? reference.slice(0, 8).toUpperCase() : "—";
+      }
+
+      function formatPreferredDate(value) {
+        if (!value) return "—";
+
+        const date = new Date(`${value}T00:00:00Z`);
+        if (Number.isNaN(date.getTime())) return String(value);
+
+        return new Intl.DateTimeFormat("en", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        }).format(date);
+      }
+
+      function appendDetail(label, value) {
+        const term = document.createElement("dt");
+        term.textContent = label;
+        const description = document.createElement("dd");
+        description.textContent = displayValue(value);
+        bookingDetails.append(term, description);
       }
 
       function openBooking(booking) {
-        document.querySelector("#dialog-title").textContent = `Booking ${booking.ref}`;
-        const dialogStatus = document.querySelector("#dialog-status");
+        const vessel = booking.vessels;
+        const status = displayValue(booking.status);
+        dialogTitle.textContent = `Booking ${formatBookingReference(booking.id)}`;
         dialogStatus.className = `status-badge ${statusClass(booking.status)}`;
-        dialogStatus.textContent = booking.status;
-        document.querySelector("#booking-details").innerHTML =
-          `<dt>Vessel</dt><dd>${booking.vessel}</dd>` +
-          `<dt>Service Type</dt><dd>${booking.service}</dd>` +
-          `<dt>Preferred Date</dt><dd>${booking.preferredDate}</dd>` +
-          `<dt>Description</dt><dd>${booking.description}</dd>`;
+        dialogStatus.textContent = status;
+        bookingDetails.replaceChildren();
+        appendDetail("Vessel", vessel?.vessel_name);
+        appendDetail("Registration", vessel?.registration_number);
+        appendDetail("Service Type", booking.service_type);
+        appendDetail("Preferred Date", formatPreferredDate(booking.preferred_date));
+        appendDetail("Preferred Time", booking.preferred_time);
+        appendDetail("Description", booking.description);
         dialog.showModal();
       }
 
       function renderBookings() {
         body.replaceChildren();
-        const filtered = bookings.filter((booking) => activeStatus === "All" || booking.status === activeStatus);
+        const filtered = bookings.filter((booking) =>
+          activeStatus === "all"
+          || String(booking.status || "").toLowerCase() === activeStatus);
+
+        if (filtered.length === 0) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.className = "empty-row";
+          cell.colSpan = 7;
+          cell.setAttribute("role", "status");
+          cell.textContent = bookings.length === 0
+            ? "No bookings found."
+            : `No ${activeStatus} bookings found.`;
+          row.append(cell);
+          body.append(row);
+          return;
+        }
+
         filtered.forEach((booking) => {
           const row = document.createElement("tr");
-          row.innerHTML =
-            `<td>${booking.ref}</td><td>${booking.vessel}</td><td>${booking.service}</td><td>${booking.date}</td>` +
-            `<td><span class="status-badge ${statusClass(booking.status)}">${booking.status}</span></td>` +
-            `<td><button class="quote-link" type="button">View Quote</button></td>` +
-            `<td><span class="row-actions"><button class="table-button view-action" type="button">View</button><button class="table-button cancel-action" type="button">Cancel</button></span></td>`;
-          row.querySelector(".quote-link").addEventListener("click", () => openBooking(booking));
-          row.querySelector(".view-action").addEventListener("click", () => openBooking(booking));
-          const cancelButton = row.querySelector(".cancel-action");
-          cancelButton.disabled = ["Completed", "Cancelled"].includes(booking.status);
-          cancelButton.addEventListener("click", () => {
-            booking.status = "Cancelled";
-            renderBookings();
-          });
+          const referenceCell = document.createElement("td");
+          referenceCell.textContent = formatBookingReference(booking.id);
+          const vesselCell = document.createElement("td");
+          vesselCell.textContent = displayValue(booking.vessels?.vessel_name);
+          const serviceCell = document.createElement("td");
+          serviceCell.textContent = displayValue(booking.service_type);
+          const dateCell = document.createElement("td");
+          dateCell.textContent = formatPreferredDate(booking.preferred_date);
+          const timeCell = document.createElement("td");
+          timeCell.textContent = displayValue(booking.preferred_time);
+          const statusCell = document.createElement("td");
+          const statusBadge = document.createElement("span");
+          statusBadge.className = `status-badge ${statusClass(booking.status)}`;
+          statusBadge.textContent = displayValue(booking.status);
+          statusCell.append(statusBadge);
+          const actionsCell = document.createElement("td");
+          const viewButton = document.createElement("button");
+          viewButton.className = "table-button";
+          viewButton.type = "button";
+          viewButton.textContent = "View";
+          viewButton.addEventListener("click", () => openBooking(booking));
+          const actions = document.createElement("span");
+          actions.className = "row-actions";
+          actions.append(viewButton);
+          actionsCell.append(actions);
+          row.append(
+            referenceCell,
+            vesselCell,
+            serviceCell,
+            dateCell,
+            timeCell,
+            statusCell,
+            actionsCell,
+          );
           body.append(row);
         });
-        if (!filtered.length) {
-          const row = document.createElement("tr");
-          row.innerHTML = '<td class="empty-row" colspan="7">No bookings found.</td>';
-          body.append(row);
-        }
       }
 
-      document.querySelectorAll(".filter-button").forEach((button) => {
+      function showBookingsMessage(message, role = "status") {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.className = "empty-row";
+        cell.colSpan = 7;
+        cell.setAttribute("role", role);
+        cell.textContent = message;
+        row.append(cell);
+        body.replaceChildren(row);
+      }
+
+      filterButtons.forEach((button) => {
         button.addEventListener("click", () => {
-          activeStatus = button.dataset.status;
-          document.querySelectorAll(".filter-button").forEach((item) =>
+          activeStatus = button.dataset.status.toLowerCase();
+          filterButtons.forEach((item) =>
             item.setAttribute("aria-pressed", String(item === button)));
           renderBookings();
         });
       });
 
       document.querySelector("#dialog-close").addEventListener("click", () => dialog.close());
-      document.querySelector("#dialog-cancel").addEventListener("click", () => dialog.close());
-      document.querySelector("#download-quote").addEventListener("click", () => window.print());
-      renderBookings();
+      document.querySelector("#dialog-close-button").addEventListener("click", () => dialog.close());
+
+      async function loadOwnerBookings() {
+        const ownerSession = await initializeOwnerProtectedPage();
+        if (!ownerSession) return;
+
+        const ownerId = ownerSession.profile.owner_id;
+        try {
+          const pageSize = 1000;
+          let from = 0;
+          let ownerBookings = [];
+
+          while (true) {
+            const { data, error } = await supabaseClient
+              .from("bookings")
+              .select(`
+                id, vessel_id, service_type, preferred_date, preferred_time,
+                description, status, created_at,
+                vessels!inner(vessel_name, registration_number)
+              `)
+              .eq("vessels.owner_id", ownerId)
+              .order("created_at", { ascending: false })
+              .order("id", { ascending: true })
+              .range(from, from + pageSize - 1);
+
+            if (error) {
+              throw error;
+            }
+
+            const page = data ?? [];
+            ownerBookings = ownerBookings.concat(page);
+            if (page.length < pageSize) break;
+            from += pageSize;
+          }
+
+          bookings = ownerBookings;
+          renderBookings();
+        } catch (error) {
+          console.error("Failed to load owner bookings:", error);
+          showBookingsMessage("Unable to load your bookings.", "alert");
+        }
+      }
+
+      loadOwnerBookings();
     </script>
   </body>
 </html>
