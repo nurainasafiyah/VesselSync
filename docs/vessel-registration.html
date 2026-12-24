@@ -546,6 +546,10 @@
         gap: 7px;
       }
 
+      .field[hidden] {
+        display: none;
+      }
+
       .field label {
         color: #46505c;
         font-size: 10px;
@@ -1037,12 +1041,19 @@
                   <span class="optional-label">Optional</span>
                 </div>
                 <div class="field-grid">
-                  <div class="field">
+                  <div class="field" id="owner-name-field">
                     <label for="owner-name">Vessel Owner Name</label>
                     <input id="owner-name" name="ownerName" type="text" list="owner-suggestions" value="OBM Technic" placeholder="e.g. OBM Technic or client name" />
                     <datalist id="owner-suggestions">
                       <option value="OBM Technic"></option>
                     </datalist>
+                  </div>
+                  <div class="field" id="owner-organisation-field" hidden>
+                    <label for="owner-organisation">Approved Owner Organisation <span class="required-mark">*</span></label>
+                    <select id="owner-organisation" required disabled aria-describedby="owner-organisation-status">
+                      <option value="" selected>Loading approved organisations...</option>
+                    </select>
+                    <span class="field-hint" id="owner-organisation-status" role="status" aria-live="polite">Loading approved organisations...</span>
                   </div>
                   <div class="field">
                     <label for="owner-contact">Owner Contact / Company</label>
@@ -1113,8 +1124,13 @@
       const lengthInput = document.querySelector("#length");
       const displacementInput = document.querySelector("#displacement");
       const ownerNameInput = document.querySelector("#owner-name");
+      const ownerNameField = document.querySelector("#owner-name-field");
+      const ownerOrganisationField = document.querySelector("#owner-organisation-field");
+      const ownerOrganisationSelect = document.querySelector("#owner-organisation");
+      const ownerOrganisationStatus = document.querySelector("#owner-organisation-status");
       const ownerContactInput = document.querySelector("#owner-contact");
       const equipmentList = document.querySelector("#equipment-list");
+      let ownerOrganisationLoadState = "not-requested";
       let equipmentItemCount = 0;
 
       function addEquipmentItem() {
@@ -1208,6 +1224,94 @@
 
       let authenticatedProfile;
 
+      function setOwnerOrganisationLoadError(message) {
+        ownerOrganisationLoadState = "error";
+        ownerOrganisationSelect.replaceChildren(
+          new Option("Unable to load organisations", ""),
+        );
+        ownerOrganisationStatus.textContent = message;
+      }
+
+      async function loadApprovedOwnerOrganisations() {
+        ownerOrganisationLoadState = "loading";
+        ownerOrganisationSelect.disabled = true;
+        ownerOrganisationSelect.replaceChildren(
+          new Option("Loading approved organisations...", ""),
+        );
+        ownerOrganisationStatus.textContent = "Loading approved organisations...";
+
+        let result;
+        try {
+          result = await supabaseClient.rpc(
+            "admin_list_owner_applications",
+            {
+              p_status: "approved",
+              p_search: null,
+              p_limit: 100,
+              p_offset: 0,
+            },
+          );
+        } catch (error) {
+          console.error("Unable to load approved owner organisations.", error);
+          setOwnerOrganisationLoadError(
+            "Could not load approved organisations. Please refresh and try again.",
+          );
+          return;
+        }
+
+        const { data, error } = result;
+        if (error) {
+          console.error("Unable to load approved owner organisations.", error);
+          setOwnerOrganisationLoadError(
+            "Could not load approved organisations. Please refresh and try again.",
+          );
+          return;
+        }
+
+        if (
+          !Array.isArray(data) ||
+          data.some(
+            (owner) =>
+              !owner ||
+              typeof owner.id !== "string" ||
+              !owner.id.trim() ||
+              typeof owner.company !== "string" ||
+              !owner.company.trim(),
+          )
+        ) {
+          console.error("Unexpected approved owner organisation response.", data);
+          setOwnerOrganisationLoadError(
+            "Could not load approved organisations. Please refresh and try again.",
+          );
+          return;
+        }
+
+        if (data.length === 0) {
+          ownerOrganisationLoadState = "empty";
+          ownerOrganisationSelect.replaceChildren(
+            new Option("No approved organisations available", ""),
+          );
+          ownerOrganisationStatus.textContent =
+            "No approved Owner organisations are available.";
+          return;
+        }
+
+        ownerOrganisationSelect.replaceChildren(
+          new Option("Select an approved organisation", ""),
+        );
+
+        data.forEach((owner) => {
+          const option = document.createElement("option");
+          option.value = owner.id;
+          option.textContent = owner.company;
+          ownerOrganisationSelect.append(option);
+        });
+
+        ownerOrganisationSelect.disabled = false;
+        ownerOrganisationLoadState = "ready";
+        ownerOrganisationStatus.textContent = "Select an approved organisation.";
+      }
+
       vesselForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         vesselForm.dataset.submitted = "true";
@@ -1227,6 +1331,24 @@
         try {
           if (!authenticatedProfile) {
             showError("You must be signed in to register a vessel.");
+            return;
+          }
+
+          const isAdmin = authenticatedProfile.profile.role === "admin";
+          if (isAdmin && ownerOrganisationLoadState !== "ready") {
+            showError(
+              ownerOrganisationLoadState === "loading"
+                ? "Approved organisations are still loading. Please try again."
+                : ownerOrganisationLoadState === "empty"
+                  ? "No approved Owner organisations are available."
+                  : "Approved organisations could not be loaded. Please refresh and try again.",
+            );
+            return;
+          }
+
+          if (isAdmin && !ownerOrganisationSelect.value) {
+            showError("Select an approved Owner organisation.");
+            ownerOrganisationSelect.focus();
             return;
           }
 
@@ -1250,7 +1372,10 @@
             vessel_name: vesselNameInput.value.trim(),
             registration_number: registrationNumberInput.value.trim(),
             vessel_type: vesselTypeInput.value,
-            owner_name: ownerNameInput.value.trim() || "OBM Technic",
+            owner_name: isAdmin
+              ? ownerOrganisationSelect.selectedOptions[0].textContent.trim()
+              : ownerNameInput.value.trim() || "OBM Technic",
+            ...(isAdmin ? { owner_id: ownerOrganisationSelect.value } : {}),
             owner_contact: ownerContactInput.value.trim() || null,
             length_m: Number(lengthInput.value),
             gross_tonnage:
@@ -1278,6 +1403,7 @@
 
           vesselForm.reset();
           ownerNameInput.value = "OBM Technic";
+          ownerOrganisationSelect.value = "";
           equipmentList.replaceChildren();
           addEquipmentItem();
           vesselForm.dataset.submitted = "false";
@@ -1297,8 +1423,17 @@
       });
 
       initializeLogoutButtons();
-      initializeProtectedPage().then((profile) => {
+      initializeProtectedPage().then(async (profile) => {
         authenticatedProfile = profile;
+
+        if (authenticatedProfile && authenticatedProfile.profile.role === "admin") {
+          ownerNameField.hidden = true;
+          ownerOrganisationField.hidden = false;
+          await loadApprovedOwnerOrganisations();
+        } else if (authenticatedProfile && authenticatedProfile.profile.role === "staff") {
+          ownerNameField.hidden = false;
+          ownerOrganisationField.hidden = true;
+        }
       });
     </script>
   </body>
