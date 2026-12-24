@@ -1270,6 +1270,27 @@
       </form>
     </dialog>
 
+    <dialog class="dialog" id="completion-notes-dialog" aria-labelledby="completion-notes-title">
+      <form class="dialog-content" id="completion-notes-form">
+        <div class="dialog-header">
+          <div>
+            <h2 id="completion-notes-title">Complete Task</h2>
+            <p>Enter the work completed before marking this task complete.</p>
+          </div>
+          <button class="dialog-close" type="button" data-close-dialog aria-label="Close">×</button>
+        </div>
+        <div class="form-field">
+          <label for="completion-notes">Completion Notes</label>
+          <textarea id="completion-notes" name="completion_notes" maxlength="4000" required></textarea>
+        </div>
+        <p class="form-error" id="completion-notes-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button-secondary" type="button" data-close-dialog>Cancel</button>
+          <button class="button-primary" id="submit-completion-notes" type="submit">Complete Task</button>
+        </div>
+      </form>
+    </dialog>
+
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1280,9 +1301,11 @@
       const vessels = [];
       const repairs = [];
       let isAdmin = false;
+      let isStaff = false;
       let authenticatedUserId = "";
       let toastTimeout;
       let repairOptionsUnavailable = false;
+      const activeOccurrenceUpdates = new Set();
 
       const scheduleTableBody = document.querySelector("#schedule-table-body");
       const occurrenceTableBody = document.querySelector("#occurrence-table-body");
@@ -1301,6 +1324,12 @@
       const occurrenceAssignedStaff = document.querySelector("#occurrence-assigned-to");
       const occurrenceSaveButton = document.querySelector("#save-occurrence");
       const occurrenceFormError = document.querySelector("#occurrence-form-error");
+      const completionNotesDialog = document.querySelector("#completion-notes-dialog");
+      const completionNotesForm = document.querySelector("#completion-notes-form");
+      const completionNotesInput = document.querySelector("#completion-notes");
+      const completionNotesError = document.querySelector("#completion-notes-error");
+      let completionNotesOccurrenceId = "";
+      let completionNotesSubmitting = false;
       const toast = document.querySelector("#toast");
       let staffOptionsLoaded = false;
 
@@ -1390,10 +1419,17 @@
         );
         if (!Array.isArray(schedules) || !Array.isArray(occurrences)) return;
 
-        const activeOccurrences = occurrences.filter((occurrence) =>
-          activeScheduleIds.has(occurrence.schedule_id),
-        );
-        const unfinished = activeOccurrences.filter((occurrence) => !occurrence.completed_at);
+        const activeOccurrences = isStaff
+          ? occurrences
+          : occurrences.filter((occurrence) => activeScheduleIds.has(occurrence.schedule_id));
+        const unfinished = activeOccurrences.filter((occurrence) => {
+          if (!isStaff) return !occurrence.completed_at;
+          const status = normalizeStatus(occurrence.status);
+          return !occurrence.completed_at
+            && status !== "completed"
+            && status !== "complete"
+            && status !== "cancelled";
+        });
         const today = todayIsoDate();
         const inProgress = unfinished.filter(isInProgress);
         const count = (items) => String(items.length);
@@ -1610,7 +1646,13 @@
             const statusClass = getOccurrenceTone(occurrence);
             const actions = isAdmin
               ? `<button class="button-small" type="button" data-edit-occurrence="${escapeHtml(occurrence.id)}">Edit</button>`
-              : "Read only";
+              : isStaff && occurrence.assigned_to === authenticatedUserId
+                ? occurrence.status === "scheduled"
+                  ? `<button class="button-small" type="button" data-start-task="${escapeHtml(occurrence.id)}"${activeOccurrenceUpdates.has(occurrence.id) ? " disabled" : ""}>Start Task</button>`
+                  : occurrence.status === "in_progress"
+                    ? `<button class="button-small" type="button" data-complete-task="${escapeHtml(occurrence.id)}"${activeOccurrenceUpdates.has(occurrence.id) ? " disabled" : ""}>Complete Task</button>`
+                    : "Read only"
+                : "Read only";
             return `
               <tr>
                 <td>
@@ -1726,7 +1768,7 @@
         document.querySelector("#add-occurrence").disabled = !schedules.some((schedule) => schedule.is_active);
         if (!scheduleResult.error) renderSchedules();
         if (!occurrenceResult.error) renderOccurrences();
-        if (hasDataError) setSummaryUnavailable();
+        if ((isStaff && occurrenceResult.error) || (!isStaff && hasDataError)) setSummaryUnavailable();
         else updateSummaryCards();
       }
 
@@ -1891,6 +1933,69 @@
             : "Staff options could not be loaded. Refresh the page and try again.",
         );
         occurrenceDialog.showModal();
+      }
+
+      function openCompleteTask(occurrence) {
+        if (
+          !isStaff
+          || !occurrence
+          || occurrence.assigned_to !== authenticatedUserId
+          || occurrence.status !== "in_progress"
+          || activeOccurrenceUpdates.has(occurrence.id)
+        ) return;
+
+        completionNotesForm.reset();
+        completionNotesOccurrenceId = occurrence.id;
+        setFormError(completionNotesError, "");
+        completionNotesDialog.showModal();
+        completionNotesInput.focus();
+      }
+
+      async function updateStaffTask(occurrence, newStatus, completionNotes) {
+        const expectedStatus = newStatus === "in_progress" ? "scheduled" : "in_progress";
+        if (
+          !isStaff
+          || !occurrence
+          || occurrence.assigned_to !== authenticatedUserId
+          || occurrence.status !== expectedStatus
+          || activeOccurrenceUpdates.has(occurrence.id)
+        ) {
+          showToast("This task is no longer available. Refresh the maintenance list and try again.");
+          return false;
+        }
+
+        activeOccurrenceUpdates.add(occurrence.id);
+        renderOccurrences();
+        try {
+          try {
+            const { error } = await supabaseClient.rpc("staff_update_maintenance_occurrence", {
+              p_occurrence_id: occurrence.id,
+              p_new_status: newStatus,
+              p_completion_notes: completionNotes,
+            });
+            if (error) throw error;
+          } catch (error) {
+            console.error("Unable to update the maintenance task.", error);
+            if (newStatus === "completed") {
+              setFormError(completionNotesError, "The task could not be completed. Please try again.");
+            } else {
+              showToast("The task could not be started. Please try again.");
+            }
+            return false;
+          }
+
+          showToast(newStatus === "in_progress" ? "Task started." : "Task completed.");
+          try {
+            await loadMaintenanceData();
+          } catch (error) {
+            console.error("Unable to refresh maintenance data after updating a task.", error);
+            showToast("Task updated, but the maintenance list could not be refreshed. Refresh the page.");
+          }
+          return true;
+        } finally {
+          activeOccurrenceUpdates.delete(occurrence.id);
+          renderOccurrences();
+        }
       }
 
       function setOccurrenceAssignedStaff(userId) {
@@ -2058,9 +2163,60 @@
 
       occurrenceTableBody.addEventListener("click", (event) => {
         const editButton = event.target.closest("[data-edit-occurrence]");
-        if (!editButton) return;
-        const occurrence = occurrences.find((item) => item.id === editButton.dataset.editOccurrence);
-        openEditOccurrence(occurrence);
+        if (editButton) {
+          const occurrence = occurrences.find((item) => item.id === editButton.dataset.editOccurrence);
+          openEditOccurrence(occurrence);
+          return;
+        }
+
+        const startButton = event.target.closest("[data-start-task]");
+        if (startButton) {
+          const occurrence = occurrences.find((item) => item.id === startButton.dataset.startTask);
+          updateStaffTask(occurrence, "in_progress", null);
+          return;
+        }
+
+        const completeButton = event.target.closest("[data-complete-task]");
+        if (completeButton) {
+          const occurrence = occurrences.find((item) => item.id === completeButton.dataset.completeTask);
+          openCompleteTask(occurrence);
+        }
+      });
+
+      completionNotesDialog.addEventListener("cancel", (event) => {
+        if (completionNotesSubmitting) event.preventDefault();
+      });
+
+      completionNotesForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (completionNotesSubmitting) return;
+
+        const notes = completionNotesInput.value.trim();
+        if (!notes) {
+          setFormError(completionNotesError, "Enter completion notes before completing this task.");
+          completionNotesInput.focus();
+          return;
+        }
+
+        const occurrence = occurrences.find((item) => item.id === completionNotesOccurrenceId);
+        setFormError(completionNotesError, "");
+        completionNotesSubmitting = true;
+        Array.from(completionNotesForm.elements).forEach((element) => {
+          element.disabled = true;
+        });
+        try {
+          const updated = await updateStaffTask(occurrence, "completed", notes);
+          if (updated) {
+            completionNotesDialog.close();
+            completionNotesForm.reset();
+            completionNotesOccurrenceId = "";
+          }
+        } finally {
+          completionNotesSubmitting = false;
+          Array.from(completionNotesForm.elements).forEach((element) => {
+            element.disabled = false;
+          });
+        }
       });
 
       initializeLogoutButtons();
@@ -2068,6 +2224,7 @@
         if (!authenticatedProfile) return;
         authenticatedUserId = authenticatedProfile.user.id;
         isAdmin = authenticatedProfile.profile.role === "admin";
+        isStaff = authenticatedProfile.profile.role === "staff";
         document.querySelector("#add-schedule").hidden = !isAdmin;
         document.querySelector("#add-occurrence").hidden = !isAdmin;
         if (isAdmin) {
