@@ -1242,6 +1242,28 @@
           if (reviewedOwnerId !== application.id || approvalStatus !== decision) {
             throw new Error("The review response did not confirm the requested decision.");
           }
+
+          if (decision === "approved") {
+            try {
+              const { error: activationError } = await supabaseClient.rpc(
+                "admin_activate_owner_application",
+                { p_owner_id: application.id },
+              );
+              if (activationError) throw activationError;
+            } catch (error) {
+              console.error(
+                "The Owner application was approved, but profile activation failed.",
+                error,
+              );
+              showToast(
+                "The application was approved, but the Owner account could not be activated. Please contact an administrator.",
+                true,
+              );
+              await loadApplications();
+              return;
+            }
+          }
+
           application.status = approvalStatus;
           application.reviewedBy = valueFrom(reviewResult, "reviewed_by");
           application.reviewedAt = valueFrom(reviewResult, "reviewed_at");
