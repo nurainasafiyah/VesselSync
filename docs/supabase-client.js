@@ -104,6 +104,27 @@ function isValidOwnerId(ownerId) {
   );
 }
 
+const OWNER_DISPLAY_NAME_STORAGE_KEY = "vesselsync-owner-display-name";
+
+function cacheOwnerDisplayName(fullName) {
+  const displayName =
+    typeof fullName === "string" && fullName.trim() ? fullName.trim() : "Owner";
+
+  try {
+    sessionStorage.setItem(OWNER_DISPLAY_NAME_STORAGE_KEY, displayName);
+  } catch (error) {
+    console.warn("Unable to cache the Owner display name.", error);
+  }
+}
+
+function clearOwnerDisplayNameCache() {
+  try {
+    sessionStorage.removeItem(OWNER_DISPLAY_NAME_STORAGE_KEY);
+  } catch (error) {
+    console.warn("Unable to clear the cached Owner display name.", error);
+  }
+}
+
 async function initializeOwnerProtectedPage() {
   try {
     const { data: authData, error: authError } =
@@ -133,6 +154,7 @@ async function initializeOwnerProtectedPage() {
       return null;
     }
 
+    cacheOwnerDisplayName(profile.full_name);
     return { user: authData.user, profile };
   } catch (error) {
     console.error("Unable to initialize the Owner page.", error);

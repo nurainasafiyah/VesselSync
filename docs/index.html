@@ -926,6 +926,8 @@
       const loginButton = loginForm.querySelector('button[type="submit"]');
       const ownerStatusBanner = document.querySelector("#owner-status-banner");
 
+      clearOwnerDisplayNameCache();
+
       function clearLoginError() {
         errorBanner.hidden = true;
         usernameInput.removeAttribute("aria-invalid");
@@ -1021,7 +1023,7 @@
 
           const { data: profile, error: profileError } = await supabaseClient
             .from("profiles")
-            .select("role, owner_id")
+            .select("full_name, role, owner_id")
             .eq("user_id", user.id)
             .maybeSingle();
 
@@ -1054,6 +1056,7 @@
               return;
             }
 
+            cacheOwnerDisplayName(profile.full_name);
             window.location.assign("owner-dashboard.html");
             return;
           }

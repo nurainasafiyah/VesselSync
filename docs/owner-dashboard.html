@@ -60,6 +60,7 @@
         letter-spacing: .1em; text-transform: uppercase;
       }
       .workspace-name { color: #414b56; font-size: 11px; font-weight: 620; }
+      .workspace-name[data-profile-pending] { visibility: hidden; }
       .workspace-status { display: flex; align-items: center; gap: 6px; color: #858e98; font-size: 10px; }
       .workspace-status::before {
         width: 6px; height: 6px; border-radius: 50%; background: #4a9d77; content: "";
@@ -192,7 +193,7 @@
       <div class="sidebar-bottom">
         <div class="workspace-card">
           <span class="workspace-label">Organization</span>
-          <span class="workspace-name">Ahmad Test</span>
+          <span class="workspace-name" id="owner-workspace-name" data-profile-pending>Owner</span>
           <span class="workspace-status">Account active</span>
         </div>
         <a class="logout-link" href="index.html">
@@ -201,6 +202,22 @@
         </a>
       </div>
     </aside>
+    <script>
+      (() => {
+        try {
+          const cachedName = sessionStorage
+            .getItem("vesselsync-owner-display-name")
+            ?.trim();
+          if (!cachedName) return;
+
+          const workspaceName = document.querySelector("#owner-workspace-name");
+          workspaceName.textContent = cachedName;
+          workspaceName.removeAttribute("data-profile-pending");
+        } catch (error) {
+          console.warn("Unable to read the cached Owner display name.", error);
+        }
+      })();
+    </script>
 
     <main class="main-area">
       <div class="main-content">
@@ -258,8 +275,11 @@
 
         const authenticatedOwnerProfile = ownerSession.profile;
         const ownerId = authenticatedOwnerProfile.owner_id;
-        document.querySelector("#owner-full-name").textContent =
-          authenticatedOwnerProfile.full_name?.trim() || "Owner";
+        const ownerName = authenticatedOwnerProfile.full_name?.trim() || "Owner";
+        document.querySelector("#owner-full-name").textContent = ownerName;
+        const workspaceName = document.querySelector("#owner-workspace-name");
+        workspaceName.textContent = ownerName;
+        workspaceName.removeAttribute("data-profile-pending");
 
         document.querySelector("#today-label").textContent =
           new Intl.DateTimeFormat("en", {
