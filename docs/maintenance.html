@@ -1138,7 +1138,7 @@
             </div>
             <footer class="table-footer">
               <span id="occurrence-count" aria-live="polite">Loading occurrences...</span>
-              <span>Occurrence assignment and staff task updates are not available.</span>
+              <span>Staff task updates are not available.</span>
             </footer>
           </div>
         </section>
@@ -1159,6 +1159,13 @@
           <div class="form-field full-width">
             <label for="schedule-vessel">Vessel</label>
             <select id="schedule-vessel" name="vessel_id" required></select>
+          </div>
+          <div class="form-field">
+            <label for="schedule-assigned-to">Assigned Staff</label>
+            <select id="schedule-assigned-to" name="assigned_to" aria-describedby="schedule-assigned-help">
+              <option value="" selected>Unassigned</option>
+            </select>
+            <small id="schedule-assigned-help">Choose Staff responsible for this schedule.</small>
           </div>
           <div class="form-field">
             <label for="schedule-title">Title</label>
@@ -1194,7 +1201,7 @@
         <p class="form-error" id="schedule-form-error" role="alert" hidden></p>
         <div class="dialog-actions">
           <button class="button-secondary" type="button" data-close-dialog>Cancel</button>
-          <button class="button-primary" id="save-schedule" type="submit">Save Schedule</button>
+          <button class="button-primary" id="save-schedule" type="submit" disabled>Save Schedule</button>
         </div>
       </form>
     </dialog>
@@ -1229,11 +1236,11 @@
             </select>
           </div>
           <div class="form-field">
-            <label for="occurrence-assigned-to">Assigned To (optional)</label>
-            <select id="occurrence-assigned-to" disabled aria-describedby="occurrence-assigned-help">
+            <label for="occurrence-assigned-to">Assigned Staff</label>
+            <select id="occurrence-assigned-to" name="assigned_to" disabled aria-describedby="occurrence-assigned-help">
               <option value="">Unassigned</option>
             </select>
-            <small id="occurrence-assigned-help">Staff assignment is not available yet.</small>
+            <small id="occurrence-assigned-help">Choose Staff responsible for this occurrence.</small>
           </div>
           <div class="form-field">
             <label for="occurrence-started-at">Started At</label>
@@ -1258,7 +1265,7 @@
         <p class="form-error" id="occurrence-form-error" role="alert" hidden></p>
         <div class="dialog-actions">
           <button class="button-secondary" type="button" data-close-dialog>Cancel</button>
-          <button class="button-primary" id="save-occurrence" type="submit">Save Occurrence</button>
+          <button class="button-primary" id="save-occurrence" type="submit" disabled>Save Occurrence</button>
         </div>
       </form>
     </dialog>
@@ -1286,9 +1293,16 @@
       const scheduleVesselFilter = document.querySelector("#schedule-vessel-filter");
       const scheduleDialog = document.querySelector("#schedule-dialog");
       const scheduleForm = document.querySelector("#schedule-form");
+      const scheduleAssignedStaff = document.querySelector("#schedule-assigned-to");
+      const scheduleSaveButton = document.querySelector("#save-schedule");
+      const scheduleFormError = document.querySelector("#schedule-form-error");
       const occurrenceDialog = document.querySelector("#occurrence-dialog");
       const occurrenceForm = document.querySelector("#occurrence-form");
+      const occurrenceAssignedStaff = document.querySelector("#occurrence-assigned-to");
+      const occurrenceSaveButton = document.querySelector("#save-occurrence");
+      const occurrenceFormError = document.querySelector("#occurrence-form-error");
       const toast = document.querySelector("#toast");
+      let staffOptionsLoaded = false;
 
       document.querySelector("#today-label").textContent = new Intl.DateTimeFormat(
         "en",
@@ -1648,11 +1662,11 @@
         const [scheduleResult, occurrenceResult, vesselResult, repairResult] = await Promise.all([
           supabaseClient
             .from("maintenance_schedules")
-            .select("id, vessel_id, equipment_name, equipment_model_serial, title, description, recurrence, first_due_date, is_active, updated_at, vessel:vessels(id, vessel_name, registration_number)")
+            .select("id, vessel_id, equipment_name, equipment_model_serial, title, description, recurrence, first_due_date, assigned_to, is_active, updated_at, vessel:vessels(id, vessel_name, registration_number)")
             .order("first_due_date", { ascending: true }),
           supabaseClient
             .from("maintenance_occurrences")
-            .select("id, schedule_id, due_date, status, started_at, completed_at, completion_notes, repair_id, created_at")
+            .select("id, schedule_id, due_date, status, started_at, completed_at, completion_notes, repair_id, assigned_to, created_at")
             .order("due_date", { ascending: true }),
           supabaseClient
             .from("vessels")
@@ -1721,13 +1735,91 @@
         element.hidden = !message;
       }
 
+      async function loadStaffProfiles() {
+        staffOptionsLoaded = false;
+        scheduleAssignedStaff.disabled = true;
+        occurrenceAssignedStaff.disabled = true;
+        scheduleSaveButton.disabled = true;
+        occurrenceSaveButton.disabled = true;
+        scheduleAssignedStaff.replaceChildren(new Option("Loading Staff...", ""));
+        occurrenceAssignedStaff.replaceChildren(new Option("Loading Staff...", ""));
+
+        try {
+          const { data, error } = await supabaseClient.rpc("admin_list_staff_profiles");
+          if (error) throw error;
+          if (
+            !Array.isArray(data)
+            || data.some((profile) =>
+              !profile
+              || typeof profile.user_id !== "string"
+              || !profile.user_id.trim()
+              || (profile.full_name != null && typeof profile.full_name !== "string")
+            )
+          ) {
+            throw new Error("The Staff profile list returned an invalid response.");
+          }
+
+          const createOptions = () => {
+            const options = [new Option("Unassigned", "", true, true)];
+            data.forEach((profile) => {
+              options.push(new Option(
+                profile.full_name?.trim() || profile.user_id,
+                profile.user_id,
+              ));
+            });
+            return options;
+          };
+          scheduleAssignedStaff.replaceChildren(...createOptions());
+          occurrenceAssignedStaff.replaceChildren(...createOptions());
+          scheduleAssignedStaff.disabled = false;
+          occurrenceAssignedStaff.disabled = false;
+          staffOptionsLoaded = true;
+          scheduleSaveButton.disabled = false;
+          occurrenceSaveButton.disabled = false;
+          setFormError(scheduleFormError, "");
+          setFormError(occurrenceFormError, "");
+          if (occurrenceDialog.open) {
+            const occurrenceId = document.querySelector("#occurrence-id").value;
+            if (occurrenceId) {
+              const occurrence = occurrences.find((item) => item.id === occurrenceId);
+              setOccurrenceAssignedStaff(occurrence?.assigned_to);
+            } else {
+              const selectedSchedule = schedules.find((schedule) =>
+                schedule.id === document.querySelector("#occurrence-schedule").value,
+              );
+              setOccurrenceAssignedStaff(selectedSchedule?.assigned_to);
+            }
+          }
+        } catch (error) {
+          console.error("Unable to load Staff profiles for maintenance assignments.", error);
+          scheduleAssignedStaff.replaceChildren(new Option("Staff options unavailable", ""));
+          occurrenceAssignedStaff.replaceChildren(new Option("Staff options unavailable", ""));
+          setFormError(
+            scheduleFormError,
+            "Staff options could not be loaded. Refresh the page and try again.",
+          );
+          setFormError(
+            occurrenceFormError,
+            "Staff options could not be loaded. Refresh the page and try again.",
+          );
+          showToast("Staff options could not be loaded. Schedule and occurrence changes are unavailable.");
+        }
+      }
+
       function openNewSchedule() {
         if (!isAdmin || vessels.length === 0) return;
         scheduleForm.reset();
+        scheduleAssignedStaff.value = "";
         document.querySelector("#schedule-id").value = "";
         document.querySelector("#schedule-dialog-title").textContent = "New Schedule";
         document.querySelector("#save-schedule").textContent = "Save Schedule";
-        setFormError(document.querySelector("#schedule-form-error"), "");
+        scheduleSaveButton.disabled = !staffOptionsLoaded;
+        setFormError(
+          scheduleFormError,
+          staffOptionsLoaded
+            ? ""
+            : "Staff options could not be loaded. Refresh the page and try again.",
+        );
         scheduleDialog.showModal();
       }
 
@@ -1738,13 +1830,20 @@
         document.querySelector("#schedule-dialog-title").textContent = "Edit Schedule";
         document.querySelector("#save-schedule").textContent = "Save Changes";
         document.querySelector("#schedule-vessel").value = schedule.vessel_id;
+        scheduleAssignedStaff.value = schedule.assigned_to || "";
         document.querySelector("#schedule-title").value = schedule.title || "";
         document.querySelector("#schedule-equipment").value = schedule.equipment_name || "";
         document.querySelector("#schedule-model").value = schedule.equipment_model_serial || "";
         document.querySelector("#schedule-recurrence").value = schedule.recurrence || "";
         document.querySelector("#schedule-first-due").value = schedule.first_due_date || "";
         document.querySelector("#schedule-description").value = schedule.description || "";
-        setFormError(document.querySelector("#schedule-form-error"), "");
+        scheduleSaveButton.disabled = !staffOptionsLoaded;
+        setFormError(
+          scheduleFormError,
+          staffOptionsLoaded
+            ? ""
+            : "Staff options could not be loaded. Refresh the page and try again.",
+        );
         scheduleDialog.showModal();
       }
 
@@ -1755,8 +1854,18 @@
         document.querySelector("#occurrence-dialog-title").textContent = "New Occurrence";
         document.querySelector("#save-occurrence").textContent = "Save Occurrence";
         renderOccurrenceScheduleOptions();
+        const selectedSchedule = schedules.find((schedule) =>
+          schedule.id === document.querySelector("#occurrence-schedule").value,
+        );
+        setOccurrenceAssignedStaff(selectedSchedule?.assigned_to);
         renderRepairOptions();
-        setFormError(document.querySelector("#occurrence-form-error"), "");
+        occurrenceSaveButton.disabled = !staffOptionsLoaded;
+        setFormError(
+          occurrenceFormError,
+          staffOptionsLoaded
+            ? ""
+            : "Staff options could not be loaded. Refresh the page and try again.",
+        );
         occurrenceDialog.showModal();
       }
 
@@ -1767,19 +1876,40 @@
         document.querySelector("#occurrence-dialog-title").textContent = "Edit Occurrence";
         document.querySelector("#save-occurrence").textContent = "Save Changes";
         renderOccurrenceScheduleOptions(occurrence.schedule_id);
+        setOccurrenceAssignedStaff(occurrence.assigned_to);
         document.querySelector("#occurrence-due-date").value = occurrence.due_date || "";
         document.querySelector("#occurrence-status").value = occurrence.status || "";
         document.querySelector("#occurrence-started-at").value = toDateTimeLocal(occurrence.started_at);
         document.querySelector("#occurrence-completed-at").value = toDateTimeLocal(occurrence.completed_at);
         renderRepairOptions(occurrence.repair_id || "");
         document.querySelector("#occurrence-notes").value = occurrence.completion_notes || "";
-        setFormError(document.querySelector("#occurrence-form-error"), "");
+        occurrenceSaveButton.disabled = !staffOptionsLoaded;
+        setFormError(
+          occurrenceFormError,
+          staffOptionsLoaded
+            ? ""
+            : "Staff options could not be loaded. Refresh the page and try again.",
+        );
         occurrenceDialog.showModal();
+      }
+
+      function setOccurrenceAssignedStaff(userId) {
+        const assignedUserId = userId || "";
+        occurrenceAssignedStaff.querySelector("[data-current-assignment]")?.remove();
+        if (
+          assignedUserId
+          && !Array.from(occurrenceAssignedStaff.options).some((option) => option.value === assignedUserId)
+        ) {
+          const option = new Option("Current assignment (profile unavailable)", assignedUserId);
+          option.dataset.currentAssignment = "true";
+          occurrenceAssignedStaff.add(option);
+        }
+        occurrenceAssignedStaff.value = assignedUserId;
       }
 
       async function saveSchedule(event) {
         event.preventDefault();
-        if (!isAdmin || !scheduleForm.reportValidity()) return;
+        if (!isAdmin || !staffOptionsLoaded || !scheduleForm.reportValidity()) return;
 
         const scheduleId = document.querySelector("#schedule-id").value;
         const formData = new FormData(scheduleForm);
@@ -1790,12 +1920,11 @@
           equipment_model_serial: String(formData.get("equipment_model_serial")).trim(),
           recurrence: String(formData.get("recurrence")).trim(),
           first_due_date: formData.get("first_due_date"),
+          assigned_to: String(formData.get("assigned_to") || "").trim() || null,
           description: String(formData.get("description")).trim(),
         };
-        const saveButton = document.querySelector("#save-schedule");
-        const errorElement = document.querySelector("#schedule-form-error");
-        saveButton.disabled = true;
-        setFormError(errorElement, "");
+        scheduleSaveButton.disabled = true;
+        setFormError(scheduleFormError, "");
         try {
           const result = scheduleId
             ? await supabaseClient
@@ -1816,9 +1945,9 @@
           await loadMaintenanceData();
         } catch (error) {
           console.error("Unable to save the maintenance schedule.", error);
-          setFormError(errorElement, "The schedule could not be saved. Check the details and try again.");
+          setFormError(scheduleFormError, "The schedule could not be saved. Check the details and try again.");
         } finally {
-          saveButton.disabled = false;
+          scheduleSaveButton.disabled = !staffOptionsLoaded;
         }
       }
 
@@ -1849,7 +1978,7 @@
 
       async function saveOccurrence(event) {
         event.preventDefault();
-        if (!isAdmin || !occurrenceForm.reportValidity()) return;
+        if (!isAdmin || !staffOptionsLoaded || !occurrenceForm.reportValidity()) return;
 
         const occurrenceId = document.querySelector("#occurrence-id").value;
         const formData = new FormData(occurrenceForm);
@@ -1863,9 +1992,10 @@
           completed_at: toIsoTimestamp(formData.get("completed_at")),
           completion_notes: String(formData.get("completion_notes")).trim() || null,
           repair_id: repairId || null,
+          assigned_to: String(formData.get("assigned_to") || "").trim() || null,
         };
-        const saveButton = document.querySelector("#save-occurrence");
-        const errorElement = document.querySelector("#occurrence-form-error");
+        const saveButton = occurrenceSaveButton;
+        const errorElement = occurrenceFormError;
         saveButton.disabled = true;
         setFormError(errorElement, "");
         try {
@@ -1902,6 +2032,12 @@
       scheduleForm.addEventListener("submit", saveSchedule);
       occurrenceForm.addEventListener("submit", saveOccurrence);
       document.querySelector("#occurrence-schedule").addEventListener("change", () => {
+        if (!document.querySelector("#occurrence-id").value) {
+          const selectedSchedule = schedules.find((schedule) =>
+            schedule.id === document.querySelector("#occurrence-schedule").value,
+          );
+          setOccurrenceAssignedStaff(selectedSchedule?.assigned_to);
+        }
         renderRepairOptions();
       });
 
@@ -1934,6 +2070,9 @@
         isAdmin = authenticatedProfile.profile.role === "admin";
         document.querySelector("#add-schedule").hidden = !isAdmin;
         document.querySelector("#add-occurrence").hidden = !isAdmin;
+        if (isAdmin) {
+          loadStaffProfiles();
+        }
         loadMaintenanceData().catch((error) => {
           console.error("Unexpected error loading maintenance data.", error);
           renderScheduleError();
