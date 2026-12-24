@@ -1061,6 +1061,14 @@
             return;
           }
 
+          if (
+            profile.role === "staff" &&
+            user.app_metadata?.must_change_password === true
+          ) {
+            window.location.assign("settings.html");
+            return;
+          }
+
           if (profile.role === "admin" || profile.role === "staff") {
             window.location.assign("dashboard-vessel-list.html");
             return;

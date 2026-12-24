@@ -88,6 +88,16 @@ async function initializeProtectedPage() {
       return null;
     }
 
+    const mustChangePassword =
+      authenticatedProfile.profile.role === "staff" &&
+      authenticatedProfile.user.app_metadata?.must_change_password === true;
+    const currentPage = window.location.pathname.split("/").pop();
+
+    if (mustChangePassword && currentPage !== "settings.html") {
+      window.location.replace("settings.html");
+      return null;
+    }
+
     updateAuthenticatedUserDisplay(authenticatedProfile.profile);
     return authenticatedProfile;
   } catch (error) {
