@@ -220,8 +220,8 @@
         <section class="metrics-grid" aria-label="Owner summary">
           <article class="metric-card"><div><span class="metric-label">My Vessels</span><strong class="metric-value" id="owner-vessel-count">...</strong></div><span class="metric-icon"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m2.8 11.1 1.8-6.3h10.8l1.8 6.3-2.2 2.5H5l-2.2-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" /></svg></span></article>
           <article class="metric-card"><div><span class="metric-label">My Bookings</span><strong class="metric-value" id="owner-booking-count">...</strong></div><span class="metric-icon"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4.3" width="14" height="12.2" rx="1.7" stroke="currentColor" stroke-width="1.4" /></svg></span></article>
-          <article class="metric-card"><div><span class="metric-label">Pending Requests</span><strong class="metric-value">1</strong></div><span class="metric-icon"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.4" /><path d="M10 6.5V10l2.5 1.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" /></svg></span></article>
-          <article class="metric-card"><div><span class="metric-label">Completed Repairs</span><strong class="metric-value">1</strong></div><span class="metric-icon"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.4" /><path d="m6.8 10.2 2 2 4.4-4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" /></svg></span></article>
+          <article class="metric-card"><div><span class="metric-label">Pending Requests</span><strong class="metric-value" id="owner-pending-request-count">...</strong></div><span class="metric-icon"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.4" /><path d="M10 6.5V10l2.5 1.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" /></svg></span></article>
+          <article class="metric-card"><div><span class="metric-label">Completed Repairs</span><strong class="metric-value" id="owner-completed-repair-count">...</strong></div><span class="metric-icon"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.4" /><path d="m6.8 10.2 2 2 4.4-4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" /></svg></span></article>
         </section>
 
         <section class="section-card" id="my-vessels">
@@ -273,6 +273,33 @@
         const vesselCount = document.querySelector("#owner-vessel-count");
         const bookingsBody = document.querySelector("#owner-bookings-body");
         const bookingCount = document.querySelector("#owner-booking-count");
+        const pendingRequestCount = document.querySelector("#owner-pending-request-count");
+        const completedRepairCount = document.querySelector("#owner-completed-repair-count");
+
+        const loadOwnerStatusCount = async (table, status, element, label) => {
+          try {
+            const { count, error } = await supabaseClient
+              .from(table)
+              .select("id, vessels!inner(id)", { count: "exact", head: true })
+              .eq("status", status)
+              .eq("vessels.owner_id", ownerId);
+
+            if (error) {
+              throw error;
+            }
+            if (count === null) {
+              throw new Error(`Supabase did not return the Owner ${label} count.`);
+            }
+
+            element.textContent = String(count);
+          } catch (error) {
+            console.error(`Failed to load Owner ${label} count:`, error);
+            element.textContent = "—";
+          }
+        };
+
+        loadOwnerStatusCount("bookings", "pending", pendingRequestCount, "pending request");
+        loadOwnerStatusCount("repairs", "Completed", completedRepairCount, "completed repair");
 
         const showVesselMessage = (message) => {
           const row = document.createElement("tr");
