@@ -1,0 +1,237 @@
+.admin-topbar {
+  display: flex;
+  min-height: 49px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+}
+
+.admin-topbar-breadcrumb {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  color: #98a0a9;
+  font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.admin-topbar-breadcrumb svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: #98a0a9;
+}
+
+.admin-topbar-breadcrumb strong {
+  color: #59636f;
+  font-weight: 570;
+}
+
+.admin-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex: 0 0 auto;
+}
+
+.admin-topbar-date {
+  color: #858e98;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.admin-topbar-actions .notification-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.admin-topbar-actions .icon-button,
+.admin-topbar-actions .notification-button {
+  position: relative;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #e8eaee;
+  border-radius: 9px;
+  background: #fff;
+  color: #626d79;
+  cursor: pointer;
+}
+
+.admin-topbar-actions .icon-button svg,
+.admin-topbar-actions .notification-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.admin-topbar-actions .notification-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  background: #b94141;
+}
+
+.admin-topbar-actions .user-menu {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  padding-left: 13px;
+  border-left: 1px solid #e7e9ed;
+}
+
+.admin-topbar-actions .avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #f0e2e3;
+  color: #800000;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-topbar-actions .user-details {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.admin-topbar-actions .user-details strong {
+  overflow: hidden;
+  color: #39434e;
+  font-size: 11px;
+  font-weight: 630;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-topbar-actions .user-details span {
+  color: #959da7;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.admin-topbar-actions .notification-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(340px, calc(100vw - 40px));
+  overflow: hidden;
+  border: 1px solid #e8eaee;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 34px rgb(34 41 49 / 14%);
+}
+
+.admin-topbar-actions .notification-panel[hidden] {
+  display: none;
+}
+
+.admin-topbar-actions .notification-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid #edf0f2;
+}
+
+.admin-topbar-actions .notification-panel-header h3 {
+  margin: 0;
+  color: #303943;
+  font-size: 13px;
+  font-weight: 670;
+}
+
+.admin-topbar-actions .mark-notifications-read {
+  border: 0;
+  background: transparent;
+  color: #800000;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 620;
+  padding: 2px 0;
+}
+
+.admin-topbar-actions .notification-list {
+  display: grid;
+}
+
+.admin-topbar-actions .notification-item {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f0f1f3;
+}
+
+.admin-topbar-actions .notification-item:last-child {
+  border-bottom: 0;
+}
+
+.admin-topbar-actions .notification-indicator {
+  width: 7px;
+  height: 7px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #800000;
+}
+
+.admin-topbar-actions .notification-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.admin-topbar-actions .notification-copy strong {
+  color: #303943;
+  font-size: 11px;
+  font-weight: 620;
+  line-height: 1.35;
+}
+
+.admin-topbar-actions .notification-copy time {
+  color: #929aa4;
+  font-size: 9px;
+}
+
+.admin-topbar-actions .notifications-empty {
+  padding: 24px 16px;
+  color: #929aa4;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .admin-topbar {
+    gap: 12px;
+  }
+
+  .admin-topbar-actions {
+    gap: 8px;
+  }
+
+  .admin-topbar-date,
+  .admin-topbar-actions .user-details {
+    display: none;
+  }
+
+  .admin-topbar-actions .user-menu {
+    padding-left: 8px;
+  }
+}

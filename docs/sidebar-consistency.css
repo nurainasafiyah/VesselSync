@@ -1,0 +1,52 @@
+/* Shared admin/staff sidebar consistency */
+.sidebar .nav-item {
+  font-size: 12px !important;
+  font-weight: 540 !important;
+  text-decoration: underline !important;
+  text-decoration-thickness: auto;
+  text-underline-offset: 3px;
+}
+
+.sidebar .nav-item.is-active {
+  font-weight: 650 !important;
+}
+
+.sidebar .workspace-card {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid #eee9e9;
+  border-radius: 9px;
+  background: #fcfafa;
+}
+
+.sidebar .workspace-label {
+  color: #969ea7;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.sidebar .workspace-name {
+  color: #414b56;
+  font-size: 11px;
+  font-weight: 620;
+}
+
+.sidebar .workspace-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #858e98;
+  font-size: 10px;
+}
+
+.sidebar .workspace-status::before {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #4a9d77;
+  content: "";
+}
