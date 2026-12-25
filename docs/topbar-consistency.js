@@ -35,7 +35,10 @@
     const existingFullName = document.querySelector("[data-auth-full-name]")?.textContent?.trim();
     const existingRole = document.querySelector("[data-auth-role]")?.textContent?.trim();
     const existingInitials = document.querySelector("[data-auth-initials]")?.textContent?.trim();
-    const fullName = existingFullName || "Admin User";
+    const fullName =
+      existingFullName && existingFullName !== "Admin User"
+        ? existingFullName
+        : "Admin User";
     const role = existingRole || "Administrator";
     const initials = existingInitials ||
       fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("");
