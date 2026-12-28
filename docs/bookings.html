@@ -985,6 +985,24 @@
         font-weight: 620;
       }
 
+      .quotation-tracking-select {
+        min-height: 36px;
+        padding: 0 34px 0 10px;
+        border: 1px solid #dfe3e8;
+        border-radius: 6px;
+        background: #fff;
+        color: #303943;
+        font-size: 11px;
+      }
+
+      .quotation-tracking-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
       .quote-action-button:hover {
         background: #f7f8fa;
       }
@@ -1745,6 +1763,7 @@
         <div class="quote-dialog-actions">
           <button class="quote-action-button" id="cancel-quote-dialog" type="button">Cancel</button>
           <button class="quote-action-button quote-download-button" id="download-quote-pdf" type="button">Download PDF Quote</button>
+          <button class="quote-action-button quote-download-button" id="mark-quotation-sent" type="button" disabled>Mark as Sent</button>
         </div>
       </div>
     </dialog>
@@ -1802,6 +1821,9 @@
         "description",
         "status",
         "created_at",
+        "quotation_sent_at",
+        "customer_response",
+        "customer_response_at",
       ].join(",");
       const bookingTableBody = document.querySelector("#booking-requests");
       const bookingError = document.querySelector("#booking-error");
@@ -1817,6 +1839,7 @@
       const quoteTotal = document.querySelector("#quote-total");
       const quoteError = document.querySelector("#quote-error");
       const downloadQuotePdfButton = document.querySelector("#download-quote-pdf");
+      const markQuotationSentButton = document.querySelector("#mark-quotation-sent");
       const internalNoteDialog = document.querySelector("#internal-note-dialog");
       const internalNoteForm = document.querySelector("#internal-note-form");
       const internalNoteText = document.querySelector("#internal-note-text");
@@ -1913,6 +1936,114 @@
           appendDetailField(grid, label, value, isWide);
         });
         section.append(heading, grid);
+        detailsContent.append(section);
+      }
+
+      async function saveCustomerResponse(booking, select, saveButton, feedback) {
+        if (!isAdmin || !authenticatedUserId || !booking) return;
+        const response = select.value;
+        if (!["Awaiting Response", "Accepted", "Rejected"].includes(response)) return;
+
+        const now = new Date().toISOString();
+        const update = {
+          customer_response: response,
+          customer_response_at: response === "Awaiting Response" ? null : now,
+        };
+        saveButton.disabled = true;
+        select.disabled = true;
+        feedback.hidden = true;
+        feedback.textContent = "";
+        try {
+          const { data, error } = await supabaseClient
+            .from("bookings")
+            .update(update)
+            .eq("id", booking.id)
+            .select("id, quotation_sent_at, customer_response, customer_response_at")
+            .maybeSingle();
+          if (error) throw error;
+          if (!data) throw new Error("The booking was not found.");
+
+          booking.quotation_sent_at = data.quotation_sent_at;
+          booking.customer_response = data.customer_response;
+          booking.customer_response_at = data.customer_response_at;
+          Object.assign(
+            bookings.find((item) => String(item.id) === String(booking.id)) || {},
+            booking,
+          );
+          renderQuotationTrackingSection(booking);
+        } catch (error) {
+          console.error("Unable to update the customer response.", error);
+          feedback.textContent =
+            "Customer response could not be saved. Please try again.";
+          feedback.hidden = false;
+          feedback.classList.add("is-error");
+          saveButton.disabled = false;
+          select.disabled = false;
+        }
+      }
+
+      function renderQuotationTrackingSection(booking) {
+        detailsContent.querySelector('[data-quotation-tracking]')
+          ?.remove();
+
+        const section = document.createElement("section");
+        section.className = "detail-section";
+        section.dataset.quotationTracking = "";
+        const heading = document.createElement("h3");
+        heading.textContent = "Quotation Tracking";
+
+        const grid = document.createElement("div");
+        grid.className = "detail-grid";
+        appendDetailField(
+          grid,
+          "Quotation sent date",
+          booking.quotation_sent_at
+            ? formatDate(booking.quotation_sent_at)
+            : "Not sent",
+        );
+        appendDetailField(
+          grid,
+          "Customer response",
+          booking.customer_response || "Awaiting Response",
+        );
+        appendDetailField(
+          grid,
+          "Customer response date",
+          booking.customer_response_at
+            ? formatDate(booking.customer_response_at)
+            : "—",
+        );
+
+        section.append(heading, grid);
+        if (isAdmin) {
+          const select = document.createElement("select");
+          select.className = "quotation-tracking-select";
+          select.setAttribute("aria-label", "Customer quotation response");
+          ["Awaiting Response", "Accepted", "Rejected"].forEach((response) => {
+            const option = document.createElement("option");
+            option.value = response;
+            option.textContent = response;
+            option.selected =
+              response === (booking.customer_response || "Awaiting Response");
+            select.append(option);
+          });
+
+          const feedback = document.createElement("p");
+          feedback.className = "vessel-feedback";
+          feedback.hidden = true;
+
+          const actions = document.createElement("div");
+          actions.className = "quotation-tracking-actions";
+          const saveButton = document.createElement("button");
+          saveButton.type = "button";
+          saveButton.className = "vessel-action-button is-primary";
+          saveButton.textContent = "Save Response";
+          saveButton.addEventListener("click", () => {
+            saveCustomerResponse(booking, select, saveButton, feedback);
+          });
+          actions.append(select, saveButton);
+          section.append(feedback, actions);
+        }
         detailsContent.append(section);
       }
 
@@ -2127,6 +2258,7 @@
           ["Booking status", booking.status],
           ["Submission date", formatDate(booking.created_at)],
         ]);
+        renderQuotationTrackingSection(booking);
         detailsDialog.showModal();
         loadBookingVessel(currentDetailBooking, requestSequence);
       }
@@ -2711,6 +2843,10 @@
           link.click();
           link.remove();
           window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 1000);
+          markQuotationSentButton.disabled = !isAdmin || Boolean(currentQuoteBooking.quotation_sent_at);
+          if (!markQuotationSentButton.disabled) {
+            markQuotationSentButton.textContent = "Mark as Sent";
+          }
         } catch (error) {
           console.error("Unable to generate the quotation PDF.", error);
           quoteError.textContent = "The quotation PDF could not be generated. Please try again.";
@@ -2808,6 +2944,51 @@
         }
       }
 
+      async function markQuotationAsSent() {
+        if (!isAdmin || !authenticatedUserId || !currentQuoteBooking) return;
+        if (currentQuoteBooking.quotation_sent_at) {
+          markQuotationSentButton.disabled = true;
+          markQuotationSentButton.textContent = "Sent";
+          return;
+        }
+
+        markQuotationSentButton.disabled = true;
+        markQuotationSentButton.setAttribute("aria-busy", "true");
+        quoteError.hidden = true;
+        const sentAt = new Date().toISOString();
+        try {
+          const { data, error } = await supabaseClient
+            .from("bookings")
+            .update({ quotation_sent_at: sentAt })
+            .eq("id", currentQuoteBooking.id)
+            .select("id, quotation_sent_at")
+            .maybeSingle();
+          if (error) throw error;
+          if (!data) throw new Error("The booking was not found.");
+
+          currentQuoteBooking.quotation_sent_at = data.quotation_sent_at;
+          const cachedBooking =
+            bookings.find((booking) => String(booking.id) === String(currentQuoteBooking.id));
+          if (cachedBooking) {
+            cachedBooking.quotation_sent_at = data.quotation_sent_at;
+          }
+          markQuotationSentButton.textContent = "Sent";
+          if (currentDetailBooking
+            && String(currentDetailBooking.id) === String(currentQuoteBooking.id)) {
+            currentDetailBooking.quotation_sent_at = data.quotation_sent_at;
+            renderQuotationTrackingSection(currentDetailBooking);
+          }
+        } catch (error) {
+          console.error("Unable to mark the quotation as sent.", error);
+          quoteError.textContent =
+            "Quotation sent status could not be saved. Please try again.";
+          quoteError.hidden = false;
+          markQuotationSentButton.disabled = false;
+        } finally {
+          markQuotationSentButton.removeAttribute("aria-busy");
+        }
+      }
+
       function showQuoteDialog(booking) {
         currentQuoteBooking = booking;
         quoteError.hidden = true;
@@ -2816,6 +2997,9 @@
         quoteLaborCost.value = "";
         quotePartsCost.value = "";
         document.querySelector("#quote-completion-date").value = "";
+        markQuotationSentButton.disabled = true;
+        markQuotationSentButton.textContent =
+          booking.quotation_sent_at ? "Sent" : "Mark as Sent";
         updateQuoteTotal();
         quoteDialog.showModal();
       }
@@ -3211,6 +3395,7 @@
       });
 
       downloadQuotePdfButton.addEventListener("click", downloadQuotationPdf);
+      markQuotationSentButton.addEventListener("click", markQuotationAsSent);
       quoteLaborCost.addEventListener("input", updateQuoteTotal);
       quotePartsCost.addEventListener("input", updateQuoteTotal);
 
