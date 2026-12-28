@@ -426,19 +426,17 @@
         </section>
 
         <section class="metrics-grid" aria-label="Fleet report metrics">
-          <article class="metric-card"><div><span class="metric-label">Repair Proposals / Week</span><strong class="metric-value">4</strong><span class="metric-caption">Average weekly proposals</span></div><span class="metric-icon" aria-hidden="true">↗</span></article>
-          <article class="metric-card"><div><span class="metric-label">Quotation Lead Time</span><strong class="metric-value">2 days</strong><span class="metric-caption">Average turnaround</span></div><span class="metric-icon" aria-hidden="true">◷</span></article>
-          <article class="metric-card"><div><span class="metric-label">Total Repairs This Month</span><strong class="metric-value">9</strong><span class="metric-caption">Completed and active</span></div><span class="metric-icon" aria-hidden="true">✓</span></article>
-          <article class="metric-card"><div><span class="metric-label">Recurring Issues</span><strong class="metric-value">1</strong><span class="metric-caption">Requires follow-up</span></div><span class="metric-icon" aria-hidden="true">!</span></article>
+          <article class="metric-card"><div><span class="metric-label">New Repair Records / Week</span><strong class="metric-value" id="new-repair-records-week-value">Loading...</strong><span class="metric-caption" id="new-repair-records-week-caption">Records created this week</span></div><span class="metric-icon" aria-hidden="true">↗</span></article>
+          <article class="metric-card"><div><span class="metric-label">Quotation Lead Time</span><strong class="metric-value" id="quotation-lead-time-value">Loading...</strong><span class="metric-caption" id="quotation-lead-time-caption">OBM 2-day target</span></div><span class="metric-icon" aria-hidden="true">◷</span></article>
+          <article class="metric-card"><div><span class="metric-label">Total Repairs This Month</span><strong class="metric-value" id="total-repairs-month-value">Loading...</strong><span class="metric-caption" id="total-repairs-month-caption">Based on repair date</span></div><span class="metric-icon" aria-hidden="true">✓</span></article>
+          <article class="metric-card"><div><span class="metric-label">Recurring Issues</span><strong class="metric-value" id="recurring-issues-value">Loading...</strong><span class="metric-caption" id="recurring-issues-caption">Repeated repair titles</span></div><span class="metric-icon" aria-hidden="true">!</span></article>
         </section>
 
         <section class="reports-grid" id="report-data" aria-label="Fleet reports">
           <article class="panel">
             <div class="panel-header"><h2>Repair Status Breakdown</h2></div>
-            <div class="status-list">
-              <div class="status-row"><div class="status-meta"><span>Pending</span><strong>3</strong></div><div class="bar-track"><div class="bar" style="width:23%"></div></div></div>
-              <div class="status-row"><div class="status-meta"><span>In Progress</span><strong>1</strong></div><div class="bar-track"><div class="bar" style="width:8%"></div></div></div>
-              <div class="status-row"><div class="status-meta"><span>Completed</span><strong>9</strong></div><div class="bar-track"><div class="bar" style="width:69%"></div></div></div>
+            <div class="status-list" id="repair-status-breakdown">
+              <div class="empty-state">Loading repair statuses...</div>
             </div>
           </article>
 
@@ -447,11 +445,8 @@
             <div class="table-wrap">
               <table>
                 <thead><tr><th>Vessel</th><th>Owner</th><th>Repairs</th><th>Last Repair Date</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>MV Ocean Crest</strong></td><td>Harbor Link Shipping</td><td>5</td><td>18 Dec 2026</td></tr>
-                  <tr><td><strong>MV Eastern Star</strong></td><td>Northport Marine</td><td>4</td><td>12 Dec 2026</td></tr>
-                  <tr><td><strong>MV Sentinel</strong></td><td>Blue Current Ltd.</td><td>3</td><td>04 Dec 2026</td></tr>
-                  <tr><td><strong>MV Aurora</strong></td><td>Pacific Fleet Co.</td><td>2</td><td>29 Nov 2026</td></tr>
+                <tbody id="top-vessels-table-body">
+                  <tr><td class="empty-state" colspan="4">Loading vessel repair counts...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -462,6 +457,8 @@
       </div>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
     <script>
       const reportData = document.querySelector("#report-data");
       const emptyState = document.querySelector("#empty-report-state");
@@ -469,6 +466,274 @@
         reportData.hidden = true;
         emptyState.hidden = false;
       }
+
+      const quotationLeadTimeValue = document.querySelector("#quotation-lead-time-value");
+      const quotationLeadTimeCaption = document.querySelector("#quotation-lead-time-caption");
+      const millisecondsPerDay = 24 * 60 * 60 * 1000;
+
+      async function loadQuotationLeadTime() {
+        try {
+          const { data, error } = await supabaseClient
+            .from("bookings")
+            .select("created_at, quotation_sent_at")
+            .not("quotation_sent_at", "is", null);
+
+          if (error) {
+            throw error;
+          }
+
+          const leadTimesInDays = data
+            .map((booking) =>
+              (Date.parse(booking.quotation_sent_at) - Date.parse(booking.created_at)) /
+              millisecondsPerDay
+            )
+            .filter(Number.isFinite);
+          const quotationCount = leadTimesInDays.length;
+
+          if (quotationCount === 0) {
+            quotationLeadTimeValue.textContent = "N/A";
+            quotationLeadTimeCaption.textContent = "OBM 2-day target · 0 quotations";
+            return;
+          }
+
+          const averageLeadTime =
+            leadTimesInDays.reduce((total, leadTime) => total + leadTime, 0) /
+            quotationCount;
+          const targetComparison =
+            averageLeadTime <= 2
+              ? "Meets OBM's 2-day target"
+              : "Exceeds OBM's 2-day target";
+
+          quotationLeadTimeValue.textContent = `${averageLeadTime.toFixed(1)} days`;
+          quotationLeadTimeCaption.textContent =
+            `${targetComparison} · ${quotationCount} quotation${quotationCount === 1 ? "" : "s"}`;
+        } catch (error) {
+          console.error("Unable to load quotation lead time.", error);
+          quotationLeadTimeValue.textContent = "Unavailable";
+          quotationLeadTimeCaption.textContent = "Unable to load quotation data";
+        }
+      }
+
+      loadQuotationLeadTime();
+
+      const newRepairRecordsWeekValue = document.querySelector("#new-repair-records-week-value");
+      const newRepairRecordsWeekCaption = document.querySelector("#new-repair-records-week-caption");
+      const totalRepairsMonthValue = document.querySelector("#total-repairs-month-value");
+      const totalRepairsMonthCaption = document.querySelector("#total-repairs-month-caption");
+      const recurringIssuesValue = document.querySelector("#recurring-issues-value");
+      const recurringIssuesCaption = document.querySelector("#recurring-issues-caption");
+      const repairStatusBreakdown = document.querySelector("#repair-status-breakdown");
+      const topVesselsTableBody = document.querySelector("#top-vessels-table-body");
+
+      async function fetchAllReportRows(buildQuery) {
+        const rows = [];
+
+        for (let offset = 0; ; offset += 1000) {
+          const { data, error } = await buildQuery(offset, offset + 999);
+
+          if (error) {
+            throw error;
+          }
+
+          rows.push(...data);
+          if (data.length < 1000) {
+            return rows;
+          }
+        }
+      }
+
+      function renderRepairRecordMetrics(repairs) {
+        const now = new Date();
+        const startOfWeek = new Date(now);
+        startOfWeek.setHours(0, 0, 0, 0);
+        startOfWeek.setDate(startOfWeek.getDate() - ((startOfWeek.getDay() + 6) % 7));
+        const startOfNextWeek = new Date(startOfWeek);
+        startOfNextWeek.setDate(startOfNextWeek.getDate() + 7);
+
+        const repairsCreatedThisWeek = repairs.filter((repair) => {
+          const createdAt = Date.parse(repair.created_at);
+          return createdAt >= startOfWeek.getTime() && createdAt < startOfNextWeek.getTime();
+        }).length;
+        newRepairRecordsWeekValue.textContent = String(repairsCreatedThisWeek);
+
+        const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        const repairsThisMonth = repairs.filter(
+          (repair) => String(repair.repair_date || "").slice(0, 7) === currentMonth,
+        ).length;
+        totalRepairsMonthValue.textContent = String(repairsThisMonth);
+
+        const recurringRepairs = new Map();
+        repairs.forEach((repair) => {
+          const title = String(repair.repair_title || "").trim().replace(/\s+/g, " ");
+          if (!repair.vessel_id || !title) return;
+
+          const key = `${repair.vessel_id}\u0000${title.toLocaleLowerCase()}`;
+          const group = recurringRepairs.get(key) || { title, vesselId: repair.vessel_id, count: 0 };
+          group.count += 1;
+          recurringRepairs.set(key, group);
+        });
+        const repeatedRepairGroups = [...recurringRepairs.values()]
+          .filter((group) => group.count > 1)
+          .sort((a, b) => b.count - a.count || a.title.localeCompare(b.title));
+        recurringIssuesValue.textContent = String(repeatedRepairGroups.length);
+        recurringIssuesCaption.textContent = repeatedRepairGroups.length
+          ? `Repeated: ${repeatedRepairGroups.map((group) => `${group.title} (${group.count})`).join(", ")}`
+          : "No repeated repair titles";
+
+        const statusCounts = new Map();
+        repairs.forEach((repair) => {
+          const status = String(repair.status || "Unknown");
+          statusCounts.set(status, (statusCounts.get(status) || 0) + 1);
+        });
+
+        repairStatusBreakdown.replaceChildren();
+        const totalStatusRecords = repairs.length;
+        if (totalStatusRecords === 0) {
+          const emptyStatus = document.createElement("div");
+          emptyStatus.className = "empty-state";
+          emptyStatus.textContent = "No repair records available.";
+          repairStatusBreakdown.append(emptyStatus);
+          return;
+        }
+
+        [...statusCounts.entries()]
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .forEach(([status, count]) => {
+            const row = document.createElement("div");
+            row.className = "status-row";
+            const meta = document.createElement("div");
+            meta.className = "status-meta";
+            const label = document.createElement("span");
+            label.textContent = status;
+            const value = document.createElement("strong");
+            value.textContent = String(count);
+            meta.append(label, value);
+
+            const track = document.createElement("div");
+            track.className = "bar-track";
+            const bar = document.createElement("div");
+            bar.className = "bar";
+            bar.style.width = `${(count / totalStatusRecords) * 100}%`;
+            track.append(bar);
+            row.append(meta, track);
+            repairStatusBreakdown.append(row);
+          });
+      }
+
+      function renderTopVessels(repairs, vessels) {
+        const vesselById = new Map(vessels.map((vessel) => [vessel.id, vessel]));
+        const repairCounts = new Map();
+
+        repairs.forEach((repair) => {
+          if (!repair.vessel_id || !vesselById.has(repair.vessel_id)) return;
+          const summary = repairCounts.get(repair.vessel_id) || {
+            count: 0,
+            lastRepairDate: "",
+          };
+          summary.count += 1;
+          const repairDate = String(repair.repair_date || "").slice(0, 10);
+          if (repairDate > summary.lastRepairDate) {
+            summary.lastRepairDate = repairDate;
+          }
+          repairCounts.set(repair.vessel_id, summary);
+        });
+
+        const topVessels = [...repairCounts.entries()]
+          .map(([vesselId, summary]) => ({
+            ...summary,
+            vessel: vesselById.get(vesselId),
+          }))
+          .sort((a, b) => b.count - a.count ||
+            String(a.vessel.vessel_name || "").localeCompare(String(b.vessel.vessel_name || "")))
+          .slice(0, 4);
+
+        topVesselsTableBody.replaceChildren();
+        if (topVessels.length === 0) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.className = "empty-state";
+          cell.colSpan = 4;
+          cell.textContent = "No vessel repair records available.";
+          row.append(cell);
+          topVesselsTableBody.append(row);
+          return;
+        }
+
+        topVessels.forEach(({ count, lastRepairDate, vessel }) => {
+          const row = document.createElement("tr");
+          const vesselCell = document.createElement("td");
+          const vesselName = document.createElement("strong");
+          vesselName.textContent = vessel.vessel_name || "Unnamed vessel";
+          vesselCell.append(vesselName);
+
+          const ownerCell = document.createElement("td");
+          ownerCell.textContent = vessel.owner_name || "—";
+          const countCell = document.createElement("td");
+          countCell.textContent = String(count);
+          const dateCell = document.createElement("td");
+          dateCell.textContent = lastRepairDate
+            ? new Intl.DateTimeFormat("en-GB", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              }).format(new Date(`${lastRepairDate}T00:00:00`))
+            : "—";
+
+          row.append(vesselCell, ownerCell, countCell, dateCell);
+          topVesselsTableBody.append(row);
+        });
+      }
+
+      function renderTopVesselsMessage(message) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.className = "empty-state";
+        cell.colSpan = 4;
+        cell.textContent = message;
+        row.append(cell);
+        topVesselsTableBody.replaceChildren(row);
+      }
+
+      async function loadRepairMetrics() {
+        let repairs;
+        try {
+          repairs = await fetchAllReportRows((start, end) =>
+            supabaseClient
+              .from("repairs")
+              .select("id, vessel_id, repair_title, status, repair_date, created_at")
+              .order("id", { ascending: true })
+              .range(start, end),
+          );
+          renderRepairRecordMetrics(repairs);
+        } catch (error) {
+          console.error("Unable to load repair report metrics.", error);
+          newRepairRecordsWeekValue.textContent = "Unavailable";
+          newRepairRecordsWeekCaption.textContent = "Unable to load repair records";
+          totalRepairsMonthValue.textContent = "Unavailable";
+          totalRepairsMonthCaption.textContent = "Unable to load repair records";
+          recurringIssuesValue.textContent = "Unavailable";
+          recurringIssuesCaption.textContent = "Unable to load repair records";
+          repairStatusBreakdown.textContent = "Repair statuses are unavailable.";
+          renderTopVesselsMessage("Repair counts are unavailable.");
+          return;
+        }
+
+        try {
+          const vessels = await fetchAllReportRows((start, end) =>
+            supabaseClient
+              .from("vessels")
+              .select("id, vessel_name, owner_name")
+              .order("id", { ascending: true })
+              .range(start, end),
+          );
+          renderTopVessels(repairs, vessels);
+        } catch (error) {
+          console.error("Unable to load vessels for the repair report.", error);
+          renderTopVesselsMessage("Vessel names could not be loaded.");
+        }
+      }
+
+      loadRepairMetrics();
     </script>
     <script defer src="notification-dropdown.js"></script>
     <script defer src="topbar-consistency.js"></script>
