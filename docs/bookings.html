@@ -806,6 +806,14 @@
         line-height: 1.6;
       }
 
+      .note-error,
+      .quote-error {
+        margin: 0;
+        color: #a33b3b;
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
       .note-textarea {
         display: block;
         width: 100%;
@@ -1733,9 +1741,10 @@
           <span class="quote-total-label">Total Amount</span>
           <output id="quote-total" aria-live="polite">RM 0.00</output>
         </div>
+        <p class="quote-error" id="quote-error" role="alert" hidden></p>
         <div class="quote-dialog-actions">
           <button class="quote-action-button" id="cancel-quote-dialog" type="button">Cancel</button>
-          <button class="quote-action-button quote-download-button" type="button">Download PDF Quote</button>
+          <button class="quote-action-button quote-download-button" id="download-quote-pdf" type="button">Download PDF Quote</button>
         </div>
       </div>
     </dialog>
@@ -1753,8 +1762,9 @@
           </div>
         </header>
         <p class="note-subtitle" id="internal-note-subtitle">
-          These notes are only visible to OBM Staff and Admins.
+          These notes are only visible to Admins.
         </p>
+        <p class="note-error" id="internal-note-error" role="alert" hidden></p>
         <textarea
           class="note-textarea"
           id="internal-note-text"
@@ -1805,9 +1815,13 @@
       const quoteLaborCost = document.querySelector("#quote-labor-cost");
       const quotePartsCost = document.querySelector("#quote-parts-cost");
       const quoteTotal = document.querySelector("#quote-total");
+      const quoteError = document.querySelector("#quote-error");
+      const downloadQuotePdfButton = document.querySelector("#download-quote-pdf");
       const internalNoteDialog = document.querySelector("#internal-note-dialog");
       const internalNoteForm = document.querySelector("#internal-note-form");
       const internalNoteText = document.querySelector("#internal-note-text");
+      const internalNoteError = document.querySelector("#internal-note-error");
+      const saveInternalNoteButton = internalNoteForm.querySelector('[type="submit"]');
       const noteSavedToast = document.querySelector("#note-saved-toast");
       const filterButtons = [
         ...document.querySelectorAll("[data-status-filter]"),
@@ -1817,6 +1831,10 @@
       let hasLoadedBookings = false;
       let isAdmin = false;
       let authenticatedUserId = null;
+      let currentQuoteBooking = null;
+      let currentNoteBookingId = null;
+      let internalNoteLoadSequence = 0;
+      let isSavingInternalNote = false;
       let currentDetailBooking = null;
       let currentVesselRecord = null;
       let currentVesselSection = null;
@@ -2441,7 +2459,358 @@
         }).format(total);
       }
 
+      function sanitizePdfText(value) {
+        return String(value ?? "")
+          .normalize("NFKD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[\r\n\t]+/g, " ")
+          .replace(/[^\x20-\x7e]/g, "?");
+      }
+
+      function escapePdfText(value) {
+        return sanitizePdfText(value)
+          .replace(/\\/g, "\\\\")
+          .replace(/\(/g, "\\(")
+          .replace(/\)/g, "\\)");
+      }
+
+      function wrapPdfText(value, maxLength) {
+        const words = sanitizePdfText(value).trim().split(/\s+/).filter(Boolean);
+        if (words.length === 0) return ["Not provided"];
+
+        const lines = [];
+        let line = "";
+        words.forEach((word) => {
+          while (word.length > maxLength) {
+            if (line) {
+              lines.push(line);
+              line = "";
+            }
+            lines.push(word.slice(0, maxLength));
+            word = word.slice(maxLength);
+          }
+          if (!word) return;
+          if (line && `${line} ${word}`.length > maxLength) {
+            lines.push(line);
+            line = word;
+          } else {
+            line = line ? `${line} ${word}` : word;
+          }
+        });
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      function createQuotationPdf(booking, laborCost, partsCost) {
+        const pageWidth = 612;
+        const pageHeight = 792;
+        const pages = [];
+        let operations;
+        let y;
+
+        function addText(text, x, top, size = 10, bold = false, color = "0 0 0") {
+          const baseline = pageHeight - top - size;
+          operations.push(
+            `BT /F${bold ? 2 : 1} ${size} Tf ${color} rg 1 0 0 1 ${x} ${baseline} Tm (${escapePdfText(text)}) Tj ET`,
+          );
+        }
+
+        function addRule(top, color = "0.86 0.88 0.90") {
+          const position = pageHeight - top;
+          operations.push(`q ${color} RG 48 ${position} m 564 ${position} l S Q`);
+        }
+
+        function startPage(continuation = false) {
+          operations = [];
+          pages.push(operations);
+          addText("VesselSync", 48, 38, 21, true, "0.50 0 0");
+          addText(
+            continuation ? "COMMERCIAL QUOTATION - CONTINUED" : "COMMERCIAL QUOTATION",
+            345,
+            45,
+            10,
+            true,
+            "0.20 0.24 0.29",
+          );
+          addRule(82);
+          y = 101;
+        }
+
+        function ensureSpace(height) {
+          if (y + height > 735) {
+            startPage(true);
+          }
+        }
+
+        function addSection(title) {
+          ensureSpace(32);
+          y += 8;
+          addText(title.toUpperCase(), 48, y, 9, true, "0.42 0.47 0.53");
+          y += 16;
+          addRule(y);
+          y += 9;
+        }
+
+        function addField(label, value) {
+          const lines = wrapPdfText(value, 82);
+          ensureSpace(16 + lines.length * 14);
+          addText(`${label}:`, 48, y, 10, true, "0.20 0.24 0.29");
+          y += 15;
+          lines.forEach((line) => {
+            ensureSpace(14);
+            addText(line, 48, y, 10, false, "0.32 0.37 0.42");
+            y += 14;
+          });
+        }
+
+        function addCostRow(label, amount, isTotal = false) {
+          ensureSpace(isTotal ? 31 : 23);
+          if (isTotal) addRule(y - 5);
+          const amountText = new Intl.NumberFormat("en-MY", {
+            style: "currency",
+            currency: "MYR",
+          }).format(amount);
+          addText(
+            label,
+            48,
+            y,
+            isTotal ? 12 : 10,
+            isTotal,
+            isTotal ? "0.50 0 0" : "0.32 0.37 0.42",
+          );
+          addText(
+            amountText,
+            564 - amountText.length * (isTotal ? 6.8 : 5.7),
+            y,
+            isTotal ? 12 : 10,
+            isTotal,
+            isTotal ? "0.50 0 0" : "0.32 0.37 0.42",
+          );
+          y += isTotal ? 25 : 21;
+        }
+
+        startPage();
+        const bookingReference =
+          booking.vessel_registration_number || String(booking.id || "").slice(0, 8);
+        addText(`Booking reference: ${bookingReference || "Not provided"}`, 48, y, 11, true);
+        addText(`Date issued: ${formatDate(new Date().toISOString())}`, 380, y, 9);
+        y += 24;
+
+        addSection("Prepared for");
+        addField("Requester", booking.requester_name);
+        addField("Email", booking.requester_email);
+        if (booking.requester_phone) addField("Phone", booking.requester_phone);
+
+        addSection("Service request");
+        addField("Vessel registration", booking.vessel_registration_number);
+        addField("Service type", booking.service_type);
+        addField(
+          "Preferred service date",
+          booking.preferred_date ? formatDate(booking.preferred_date, true) : "Not provided",
+        );
+        addField("Preferred service time", booking.preferred_time);
+
+        addSection("Request description");
+        addField("Details", booking.description);
+
+        addSection("Quotation (MYR)");
+        addCostRow("Labor", laborCost);
+        addCostRow("Parts", partsCost);
+        addCostRow("Total amount", laborCost + partsCost, true);
+        addField(
+          "Estimated completion date",
+          document.querySelector("#quote-completion-date").value
+            ? formatDate(document.querySelector("#quote-completion-date").value, true)
+            : "Not specified",
+        );
+
+        pages.forEach((pageOperations, index) => {
+          pageOperations.push(
+            "q 0.86 0.88 0.90 RG 48 38 m 564 38 l S Q",
+          );
+          pageOperations.push(
+            `BT /F1 8 Tf 0.48 0.52 0.57 rg 1 0 0 1 48 24 Tm (VesselSync quotation - Page ${index + 1} of ${pages.length}) Tj ET`,
+          );
+        });
+
+        const objects = [];
+        objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+        objects[3] =
+          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+        objects[4] =
+          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+        const pageReferences = [];
+
+        pages.forEach((pageOperations, index) => {
+          const content = `${pageOperations.join("\n")}\n`;
+          const contentId = 5 + index * 2;
+          const pageId = contentId + 1;
+          objects[contentId] =
+            `<< /Length ${content.length} >>\nstream\n${content}endstream`;
+          objects[pageId] =
+            `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`;
+          pageReferences.push(`${pageId} 0 R`);
+        });
+        objects[2] =
+          `<< /Type /Pages /Kids [${pageReferences.join(" ")}] /Count ${pages.length} >>`;
+
+        let pdf = "%PDF-1.4\n";
+        const offsets = [0];
+        for (let objectId = 1; objectId < objects.length; objectId += 1) {
+          offsets[objectId] = pdf.length;
+          pdf += `${objectId} 0 obj\n${objects[objectId]}\nendobj\n`;
+        }
+        const xrefOffset = pdf.length;
+        pdf += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+        for (let objectId = 1; objectId < objects.length; objectId += 1) {
+          pdf += `${String(offsets[objectId]).padStart(10, "0")} 00000 n \n`;
+        }
+        pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\n`;
+        pdf += `startxref\n${xrefOffset}\n%%EOF`;
+        return pdf;
+      }
+
+      function downloadQuotationPdf() {
+        if (!isAdmin || !currentQuoteBooking) return;
+        quoteError.hidden = true;
+        const laborCost = quoteLaborCost.value.trim() === ""
+          ? 0
+          : Number(quoteLaborCost.value);
+        const partsCost = quotePartsCost.value.trim() === ""
+          ? 0
+          : Number(quotePartsCost.value);
+        if (
+          !quoteLaborCost.validity.valid ||
+          !quotePartsCost.validity.valid ||
+          !Number.isFinite(laborCost) ||
+          !Number.isFinite(partsCost) ||
+          !Number.isFinite(laborCost + partsCost) ||
+          laborCost < 0 ||
+          partsCost < 0
+        ) {
+          quoteError.textContent = "Enter valid, non-negative labor and parts costs.";
+          quoteError.hidden = false;
+          return;
+        }
+
+        downloadQuotePdfButton.disabled = true;
+        downloadQuotePdfButton.setAttribute("aria-busy", "true");
+        try {
+          updateQuoteTotal();
+          const pdf = createQuotationPdf(currentQuoteBooking, laborCost, partsCost);
+          const pdfUrl = URL.createObjectURL(
+            new Blob([pdf], { type: "application/pdf" }),
+          );
+          const link = document.createElement("a");
+          const safeReference = sanitizePdfText(
+            currentQuoteBooking.vessel_registration_number || "booking",
+          ).replace(/[^a-z0-9_-]/gi, "-");
+          link.href = pdfUrl;
+          link.download = `VesselSync-Quotation-${safeReference || "booking"}.pdf`;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 1000);
+        } catch (error) {
+          console.error("Unable to generate the quotation PDF.", error);
+          quoteError.textContent = "The quotation PDF could not be generated. Please try again.";
+          quoteError.hidden = false;
+        } finally {
+          downloadQuotePdfButton.disabled = false;
+          downloadQuotePdfButton.removeAttribute("aria-busy");
+        }
+      }
+
+      async function openInternalNote(booking) {
+        if (!isAdmin || !authenticatedUserId) return;
+        const requestSequence = ++internalNoteLoadSequence;
+        currentNoteBookingId = booking.id;
+        internalNoteText.value = "";
+        internalNoteText.disabled = true;
+        saveInternalNoteButton.disabled = true;
+        internalNoteError.hidden = true;
+        internalNoteError.textContent = "";
+        internalNoteDialog.showModal();
+
+        try {
+          const { data, error } = await supabaseClient
+            .from("booking_admin_notes")
+            .select("remarks")
+            .eq("booking_id", booking.id)
+            .maybeSingle();
+          if (error) throw error;
+          if (
+            requestSequence !== internalNoteLoadSequence ||
+            currentNoteBookingId !== booking.id
+          ) {
+            return;
+          }
+          internalNoteText.value = data?.remarks || "";
+          internalNoteText.disabled = false;
+          saveInternalNoteButton.disabled = false;
+        } catch (error) {
+          if (requestSequence !== internalNoteLoadSequence) return;
+          console.error("Unable to load the booking's internal note.", error);
+          internalNoteError.textContent =
+            "The internal note could not be loaded. Close and reopen this dialog to try again.";
+          internalNoteError.hidden = false;
+        }
+      }
+
+      async function saveInternalNote(event) {
+        event.preventDefault();
+        if (
+          !isAdmin ||
+          !authenticatedUserId ||
+          !currentNoteBookingId ||
+          isSavingInternalNote
+        ) {
+          return;
+        }
+
+        const remarks = internalNoteText.value.trim();
+        if (!remarks) {
+          internalNoteError.textContent = "Enter a note before saving.";
+          internalNoteError.hidden = false;
+          internalNoteText.focus();
+          return;
+        }
+
+        isSavingInternalNote = true;
+        internalNoteText.disabled = true;
+        saveInternalNoteButton.disabled = true;
+        internalNoteError.hidden = true;
+        internalNoteError.textContent = "";
+        try {
+          const { error } = await supabaseClient
+            .from("booking_admin_notes")
+            .upsert(
+              {
+                booking_id: currentNoteBookingId,
+                remarks,
+                updated_by: authenticatedUserId,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: "booking_id" },
+            );
+          if (error) throw error;
+          internalNoteDialog.close();
+          showNoteSavedToast();
+        } catch (error) {
+          console.error("Unable to save the booking's internal note.", error);
+          internalNoteError.textContent =
+            "The internal note could not be saved. Please try again.";
+          internalNoteError.hidden = false;
+        } finally {
+          isSavingInternalNote = false;
+          internalNoteText.disabled = false;
+          saveInternalNoteButton.disabled = false;
+        }
+      }
+
       function showQuoteDialog(booking) {
+        currentQuoteBooking = booking;
+        quoteError.hidden = true;
         quoteSubtitle.textContent =
           `Booking Ref: ${displayValue(booking.vessel_registration_number)}`;
         quoteLaborCost.value = "";
@@ -2633,8 +3002,7 @@
                 moreActionsMenu.hidden = true;
                 moreActionsButton.setAttribute("aria-expanded", "false");
                 moreActions.closest("tr").classList.remove("actions-menu-open");
-                internalNoteText.value = "";
-                internalNoteDialog.showModal();
+                openInternalNote(booking);
               });
 
               moreActionsMenu.append(quoteButton, noteButton);
@@ -2842,6 +3210,7 @@
         quoteDialog.close();
       });
 
+      downloadQuotePdfButton.addEventListener("click", downloadQuotationPdf);
       quoteLaborCost.addEventListener("input", updateQuoteTotal);
       quotePartsCost.addEventListener("input", updateQuoteTotal);
 
@@ -2849,11 +3218,11 @@
         internalNoteDialog.close();
       });
 
-      internalNoteForm.addEventListener("submit", (event) => {
-        event.preventDefault();
-        internalNoteDialog.close();
-        showNoteSavedToast();
+      internalNoteDialog.addEventListener("close", () => {
+        currentNoteBookingId = null;
+        internalNoteLoadSequence += 1;
       });
+      internalNoteForm.addEventListener("submit", saveInternalNote);
 
       refreshButton.addEventListener("click", loadBookings);
       initializeLogoutButtons();
