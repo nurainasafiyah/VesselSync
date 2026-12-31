@@ -119,6 +119,7 @@
         border: 1px solid #e9ebef; border-radius: 10px;
         background: #fff; box-shadow: 0 2px 6px rgb(39 46 56 / 2%);
       }
+      #staff-accounts-card { border: 1px solid #e5e7eb; border-radius: 12px; }
       .panel-header {
         display: flex; align-items: center; gap: 12px;
         padding: 17px 18px 13px; border-bottom: 1px solid #edf0f2;
@@ -175,6 +176,79 @@
       .switch input:focus-visible + .switch-track { outline: 3px solid rgb(128 0 0 / 22%); outline-offset: 3px; }
       .preferences-footer { display: flex; justify-content: flex-end; padding-top: 15px; }
 
+      .staff-panel-header { justify-content: space-between; }
+      .staff-header-copy { display: flex; min-width: 0; align-items: center; gap: 12px; }
+      .staff-header-copy h2 { margin: 0; }
+      .staff-header-copy p { margin: 4px 0 0; color: #858e98; font-size: 11px; }
+      .staff-table-tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+      .staff-search {
+        width: min(100%, 280px); min-height: 38px; padding: 0 12px;
+        border: 1px solid #dfe3e8; border-radius: 7px; background: #fff;
+        color: #202630; font-size: 11px;
+      }
+      .staff-table-wrap { overflow-x: auto; }
+      .staff-table { width: 100%; border-collapse: collapse; font-size: 11px; text-align: left; }
+      .staff-table th {
+        padding: 10px 12px; border-bottom: 1px solid #edf0f2;
+        color: #74808d; font-size: 10px; font-weight: 650;
+      }
+      .staff-table td { padding: 13px 12px; border-bottom: 1px solid #edf0f2; color: #39434e; }
+      .staff-table tbody tr:last-child td { border-bottom: 0; }
+      .staff-status {
+        display: inline-flex; align-items: center; padding: 4px 9px;
+        border-radius: 99px; font-size: 10px; font-weight: 620;
+      }
+      .staff-status.is-active { background: #d1fae5; color: #065f46; }
+      .staff-status.is-disabled { background: #e5e7eb; color: #374151; }
+      .staff-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+      .staff-action {
+        min-height: 28px; padding: 0 9px; border: 1px solid #dfe3e8;
+        border-radius: 6px; background: #fff; color: #59636f;
+        cursor: pointer; font-size: 10px;
+      }
+      .staff-action:hover { border-color: #bdc4cc; background: #f8f9fa; }
+      .staff-action.is-danger { color: #9b1c31; }
+      .staff-empty { padding: 28px 12px !important; color: #858e98 !important; text-align: center; }
+      .staff-modal-overlay {
+        position: fixed; inset: 0; z-index: 30; display: grid;
+        place-items: center; padding: 24px; background: rgb(0 0 0 / 40%);
+      }
+      .staff-modal-overlay[hidden] { display: none; }
+      .staff-modal {
+        width: min(100%, 560px); border-radius: 12px; background: #fff;
+        box-shadow: 0 24px 70px rgb(32 38 48 / 24%);
+      }
+      .staff-modal-heading {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 20px 22px; border-bottom: 1px solid #edf0f2;
+      }
+      .staff-modal-heading h2 { margin: 0; color: #28313b; font-size: 16px; }
+      .staff-modal-close {
+        border: 0; background: transparent; color: #74808d;
+        cursor: pointer; font-size: 22px; line-height: 1;
+      }
+      .staff-modal-body { display: grid; gap: 20px; padding: 22px; }
+      .staff-modal-body .field input { min-height: 42px; }
+      .password-input-wrap { position: relative; }
+      .password-input-wrap input { padding-right: 70px; }
+      .password-toggle {
+        position: absolute; top: 50%; right: 11px; border: 0;
+        background: transparent; color: var(--maroon); cursor: pointer;
+        font-size: 10px; font-weight: 620; transform: translateY(-50%);
+      }
+      .staff-helper { margin: -12px 0 0; color: #858e98; font-size: 10px; }
+      .staff-modal-footer {
+        display: flex; justify-content: flex-end; gap: 20px;
+        padding: 18px 22px 22px;
+      }
+      .staff-modal-footer .button.secondary {
+        border: 1px solid #dfe3e8; background: #fff; color: #59636f;
+      }
+      .staff-modal-footer .button.secondary:hover { background: #f8f9fa; }
+      .button:disabled { opacity: 0.45; cursor: not-allowed; }
+      .staff-confirm-modal { width: min(100%, 430px); }
+      .staff-confirm-message { margin: 0; color: #39434e; font-size: 12px; line-height: 1.6; }
+
       .toast {
         position: fixed; right: 24px; bottom: 24px; z-index: 20;
         padding: 12px 16px; border-radius: 8px; background: #303943;
@@ -200,6 +274,10 @@
         .main-content { padding: 20px 17px 36px; }
         .form-grid, .password-grid { grid-template-columns: 1fr; }
         .field.full { grid-column: auto; }
+        .staff-panel-header { align-items: flex-start; flex-direction: column; }
+        .staff-panel-header .button { width: 100%; }
+        .staff-table-tools { align-items: stretch; flex-direction: column; }
+        .staff-search { width: 100%; }
       }
     </style>
     <link rel="stylesheet" href="notification-dropdown.css" />
@@ -321,6 +399,30 @@
             </div>
           </section>
 
+          <section class="settings-panel" id="staff-accounts-card" aria-labelledby="staff-heading" hidden>
+            <div class="panel-header staff-panel-header">
+              <div class="staff-header-copy">
+                <span class="panel-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" fill="none"><circle cx="7" cy="7" r="2.7" stroke="currentColor" stroke-width="1.4" /><circle cx="14.2" cy="8" r="2.1" stroke="currentColor" stroke-width="1.4" /><path d="M2.8 16c.4-3 1.9-4.5 4.2-4.5s3.8 1.5 4.2 4.5M11.3 12.2c.8-.5 1.8-.7 2.9-.7 2.1 0 3.2 1.4 3.6 3.8" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" /></svg>
+                </span>
+                <div><h2 id="staff-heading">Staff Accounts</h2><p>Create and manage staff accounts.</p></div>
+              </div>
+              <button class="button" id="open-create-staff" type="button">Create Staff Account</button>
+            </div>
+            <div class="panel-body">
+              <div class="staff-table-tools">
+                <span aria-hidden="true"></span>
+                <input class="staff-search" id="staff-search" type="search" placeholder="Search name or email..." aria-label="Search staff accounts" />
+              </div>
+              <div class="staff-table-wrap">
+                <table class="staff-table">
+                  <thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+                  <tbody id="staff-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
           <section class="settings-panel" aria-labelledby="notifications-heading">
             <div class="panel-header"><span class="panel-icon" aria-hidden="true">♢</span><h2 id="notifications-heading">Notification Preferences</h2></div>
             <div class="panel-body">
@@ -337,6 +439,49 @@
       </div>
     </main>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="staff-modal-overlay" id="create-staff-overlay" hidden>
+      <section class="staff-modal" role="dialog" aria-modal="true" aria-labelledby="create-staff-title">
+        <div class="staff-modal-heading">
+          <h2 id="create-staff-title">Create Staff Account</h2>
+          <button class="staff-modal-close" type="button" data-close-create aria-label="Close">×</button>
+        </div>
+        <form id="create-staff-form">
+          <div class="staff-modal-body">
+            <div class="field"><label for="staff-full-name">Full Name</label><input id="staff-full-name" autocomplete="name" placeholder="e.g. Nurul Huda" /></div>
+            <div class="field"><label for="staff-email">Email</label><input id="staff-email" type="email" autocomplete="email" placeholder="e.g. nurul@obmtechnic.com" /></div>
+            <div class="field">
+              <label for="staff-password">Temporary Password</label>
+              <div class="password-input-wrap"><input id="staff-password" type="password" autocomplete="new-password" placeholder="Minimum 8 characters" /><button class="password-toggle" type="button" data-password-toggle="staff-password">Show</button></div>
+            </div>
+            <div class="field">
+              <label for="staff-confirm-password">Confirm Password</label>
+              <div class="password-input-wrap"><input id="staff-confirm-password" type="password" autocomplete="new-password" /><button class="password-toggle" type="button" data-password-toggle="staff-confirm-password">Show</button></div>
+            </div>
+            <p class="staff-helper">Staff will be prompted to change this password on first login.</p>
+          </div>
+          <div class="staff-modal-footer">
+            <button class="button secondary" type="button" data-close-create>Cancel</button>
+            <button class="button" id="submit-create-staff" type="submit" disabled>Create Staff Account</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="staff-modal-overlay" id="staff-confirm-overlay" hidden>
+      <section class="staff-modal staff-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="staff-confirm-title">
+        <div class="staff-modal-heading">
+          <h2 id="staff-confirm-title">Confirm action</h2>
+          <button class="staff-modal-close" type="button" data-close-confirm aria-label="Close">×</button>
+        </div>
+        <div class="staff-modal-body"><p class="staff-confirm-message" id="staff-confirm-message"></p></div>
+        <div class="staff-modal-footer">
+          <button class="button secondary" type="button" data-close-confirm>Cancel</button>
+          <button class="button" id="staff-confirm-action" type="button">Confirm</button>
+        </div>
+      </section>
+    </div>
+
     <script>
       const toast = document.querySelector("#toast");
       let toastTimer;
@@ -346,6 +491,229 @@
         window.clearTimeout(toastTimer);
         toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2400);
       }
+
+      const staffCard = document.querySelector("#staff-accounts-card");
+      const staffStorageKey = "vesselsync_staff";
+      const staffTableBody = document.querySelector("#staff-table-body");
+      const staffSearch = document.querySelector("#staff-search");
+      const createStaffOverlay = document.querySelector("#create-staff-overlay");
+      const createStaffForm = document.querySelector("#create-staff-form");
+      const createStaffButton = document.querySelector("#submit-create-staff");
+      const staffConfirmOverlay = document.querySelector("#staff-confirm-overlay");
+      const staffConfirmMessage = document.querySelector("#staff-confirm-message");
+      const staffConfirmAction = document.querySelector("#staff-confirm-action");
+      let staffAccounts = [];
+      let pendingStaffAction = null;
+
+      function getLoggedInRole() {
+        const roleKeys = ["vesselsync_role", "vesselsync-role", "userRole", "role"];
+        for (const key of roleKeys) {
+          const value = localStorage.getItem(key) || sessionStorage.getItem(key);
+          if (value) return value;
+        }
+        return document.querySelector("#user-role")?.value || "";
+      }
+
+      function isAdminRole(role) {
+        return ["admin", "administrator"].includes(String(role).trim().toLowerCase());
+      }
+
+      function loadStaffAccounts() {
+        const seed = [{
+          id: "staff-nurul",
+          name: "Nurul Staff",
+          email: "nurul@obmtechnic.com",
+          status: "Active",
+          created: "2027-01-01T00:00:00.000Z"
+        }];
+        try {
+          const saved = JSON.parse(localStorage.getItem(staffStorageKey));
+          staffAccounts = Array.isArray(saved) ? saved : seed;
+        } catch (_) {
+          staffAccounts = seed;
+        }
+        if (!localStorage.getItem(staffStorageKey)) {
+          localStorage.setItem(staffStorageKey, JSON.stringify(staffAccounts));
+        }
+      }
+
+      function persistStaffAccounts() {
+        localStorage.setItem(staffStorageKey, JSON.stringify(staffAccounts));
+      }
+
+      function createStaffCell(text) {
+        const cell = document.createElement("td");
+        cell.textContent = text;
+        return cell;
+      }
+
+      function renderStaffAccounts() {
+        const query = staffSearch.value.trim().toLowerCase();
+        const visibleAccounts = staffAccounts.filter((account) =>
+          !query || account.name.toLowerCase().includes(query) || account.email.toLowerCase().includes(query)
+        );
+        staffTableBody.replaceChildren();
+
+        if (!visibleAccounts.length) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 5;
+          cell.className = "staff-empty";
+          cell.textContent = "No staff accounts yet.";
+          row.append(cell);
+          staffTableBody.append(row);
+          return;
+        }
+
+        visibleAccounts.forEach((account) => {
+          const row = document.createElement("tr");
+          row.append(createStaffCell(account.name), createStaffCell(account.email));
+
+          const statusCell = document.createElement("td");
+          const status = document.createElement("span");
+          status.className = `staff-status ${account.status === "Active" ? "is-active" : "is-disabled"}`;
+          status.textContent = account.status;
+          statusCell.append(status);
+          row.append(statusCell);
+
+          const createdDate = new Date(account.created);
+          row.append(createStaffCell(Number.isNaN(createdDate.getTime()) ? account.created : createdDate.toLocaleDateString("en-MY", {
+            day: "numeric", month: "short", year: "numeric"
+          })));
+
+          const actionCell = document.createElement("td");
+          const actions = document.createElement("div");
+          actions.className = "staff-actions";
+
+          const resetButton = document.createElement("button");
+          resetButton.type = "button";
+          resetButton.className = "staff-action";
+          resetButton.textContent = "Reset Password";
+          resetButton.addEventListener("click", () => openStaffConfirm(
+            `Send password reset to ${account.email}?`,
+            () => showToast("Password reset sent")
+          ));
+
+          const toggleButton = document.createElement("button");
+          toggleButton.type = "button";
+          toggleButton.className = "staff-action";
+          toggleButton.textContent = account.status === "Active" ? "Disable" : "Enable";
+          toggleButton.addEventListener("click", () => {
+            account.status = account.status === "Active" ? "Disabled" : "Active";
+            persistStaffAccounts();
+            renderStaffAccounts();
+          });
+
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.className = "staff-action is-danger";
+          deleteButton.textContent = "Delete";
+          deleteButton.addEventListener("click", () => openStaffConfirm(
+            `Delete staff account ${account.name}?`,
+            () => {
+              staffAccounts = staffAccounts.filter((item) => item.id !== account.id);
+              persistStaffAccounts();
+              renderStaffAccounts();
+            }
+          ));
+
+          actions.append(resetButton, toggleButton, deleteButton);
+          actionCell.append(actions);
+          row.append(actionCell);
+          staffTableBody.append(row);
+        });
+      }
+
+      function openCreateStaffModal() {
+        createStaffForm.reset();
+        createStaffButton.disabled = true;
+        createStaffOverlay.hidden = false;
+        document.querySelector("#staff-full-name").focus();
+      }
+
+      function closeCreateStaffModal() {
+        createStaffOverlay.hidden = true;
+      }
+
+      function validateCreateStaffForm() {
+        const name = document.querySelector("#staff-full-name").value.trim();
+        const email = document.querySelector("#staff-email").value.trim();
+        const password = document.querySelector("#staff-password").value;
+        const confirmPassword = document.querySelector("#staff-confirm-password").value;
+        createStaffButton.disabled = !(
+          name &&
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
+          password.length >= 8 &&
+          password === confirmPassword
+        );
+      }
+
+      function openStaffConfirm(message, action) {
+        staffConfirmMessage.textContent = message;
+        pendingStaffAction = action;
+        staffConfirmOverlay.hidden = false;
+      }
+
+      function closeStaffConfirm() {
+        staffConfirmOverlay.hidden = true;
+        pendingStaffAction = null;
+      }
+
+      document.querySelector("#open-create-staff").addEventListener("click", openCreateStaffModal);
+      document.querySelectorAll("[data-close-create]").forEach((button) => button.addEventListener("click", closeCreateStaffModal));
+      document.querySelectorAll("[data-close-confirm]").forEach((button) => button.addEventListener("click", closeStaffConfirm));
+      createStaffForm.addEventListener("input", validateCreateStaffForm);
+      createStaffForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        validateCreateStaffForm();
+        if (createStaffButton.disabled) return;
+        staffAccounts.push({
+          id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `staff-${Date.now()}`,
+          name: document.querySelector("#staff-full-name").value.trim(),
+          email: document.querySelector("#staff-email").value.trim(),
+          status: "Active",
+          created: new Date().toISOString()
+        });
+        persistStaffAccounts();
+        closeCreateStaffModal();
+        renderStaffAccounts();
+        showToast("Staff account created. Temporary password must be changed on first login.");
+      });
+
+      document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const input = document.querySelector(`#${button.dataset.passwordToggle}`);
+          const show = input.type === "password";
+          input.type = show ? "text" : "password";
+          button.textContent = show ? "Hide" : "Show";
+        });
+      });
+
+      staffConfirmAction.addEventListener("click", () => {
+        const action = pendingStaffAction;
+        closeStaffConfirm();
+        action?.();
+      });
+      staffSearch.addEventListener("input", renderStaffAccounts);
+      createStaffOverlay.addEventListener("click", (event) => {
+        if (event.target === createStaffOverlay) closeCreateStaffModal();
+      });
+      staffConfirmOverlay.addEventListener("click", (event) => {
+        if (event.target === staffConfirmOverlay) closeStaffConfirm();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeCreateStaffModal();
+          closeStaffConfirm();
+        }
+      });
+
+      if (isAdminRole(getLoggedInRole())) {
+        loadStaffAccounts();
+        renderStaffAccounts();
+        staffCard.hidden = false;
+      }
+
       document.querySelector("#save-preferences").addEventListener("click", () => showToast("Preferences saved."));
       document.querySelector("#password-form").addEventListener("submit", (event) => {
         event.preventDefault();
