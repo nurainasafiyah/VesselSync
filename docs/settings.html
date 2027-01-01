@@ -154,6 +154,7 @@
       .password-grid .button { margin-top: 0; }
 
       .notification-list { display: grid; }
+      .notification-list[hidden], .notification-row[hidden] { display: none; }
       .notification-row {
         display: flex; min-height: 56px; align-items: center; justify-content: space-between;
         gap: 20px; border-bottom: 1px solid #edf0f2;
@@ -426,13 +427,17 @@
           <section class="settings-panel" aria-labelledby="notifications-heading">
             <div class="panel-header"><span class="panel-icon" aria-hidden="true">♢</span><h2 id="notifications-heading">Notification Preferences</h2></div>
             <div class="panel-body">
-              <div class="notification-list">
-                <div class="notification-row"><span>New booking requests</span><label class="switch"><input type="checkbox" checked aria-label="New booking requests" /><span class="switch-track"></span></label></div>
-                <div class="notification-row"><span>Owner account pending approval</span><label class="switch"><input type="checkbox" checked aria-label="Owner account pending approval" /><span class="switch-track"></span></label></div>
-                <div class="notification-row"><span>Maintenance due reminders</span><label class="switch"><input type="checkbox" checked aria-label="Maintenance due reminders" /><span class="switch-track"></span></label></div>
-                <div class="notification-row"><span>Weekly report summary</span><label class="switch"><input type="checkbox" aria-label="Weekly report summary" /><span class="switch-track"></span></label></div>
+              <div class="notification-list" id="notification-preference-list" hidden aria-busy="true">
+                <div class="notification-row" data-preference-role="admin" hidden><span>New booking requests</span><label class="switch"><input type="checkbox" data-preference-key="new_booking_requests" checked aria-label="New booking requests" /><span class="switch-track"></span></label></div>
+                <div class="notification-row" data-preference-role="admin" hidden><span>Owner account pending approval</span><label class="switch"><input type="checkbox" data-preference-key="owner_account_pending_approval" checked aria-label="Owner account pending approval" /><span class="switch-track"></span></label></div>
+                <div class="notification-row" data-preference-role="admin" hidden><span>Maintenance due reminders</span><label class="switch"><input type="checkbox" data-preference-key="maintenance_due_reminders" checked aria-label="Maintenance due reminders" /><span class="switch-track"></span></label></div>
+                <div class="notification-row" data-preference-role="admin" hidden><span>Weekly report summary</span><label class="switch"><input type="checkbox" data-preference-key="weekly_report_summary" aria-label="Weekly report summary" /><span class="switch-track"></span></label></div>
+                <div class="notification-row" data-preference-role="staff" hidden><span>New booking requests</span><label class="switch"><input type="checkbox" data-preference-key="new_booking_requests" checked aria-label="New booking requests" /><span class="switch-track"></span></label></div>
+                <div class="notification-row" data-preference-role="staff" hidden><span>Repair job updates</span><label class="switch"><input type="checkbox" data-preference-key="repair_job_updates" checked aria-label="Repair job updates" /><span class="switch-track"></span></label></div>
+                <div class="notification-row" data-preference-role="staff" hidden><span>Maintenance due reminders</span><label class="switch"><input type="checkbox" data-preference-key="maintenance_due_reminders" checked aria-label="Maintenance due reminders" /><span class="switch-track"></span></label></div>
+                <div class="notification-row" data-preference-role="staff" hidden><span>Assigned maintenance reminders</span><label class="switch"><input type="checkbox" data-preference-key="assigned_maintenance_reminders" checked aria-label="Assigned maintenance reminders" /><span class="switch-track"></span></label></div>
               </div>
-              <div class="preferences-footer"><button class="button" id="save-preferences" type="button">Save Preferences</button></div>
+              <div class="preferences-footer"><button class="button" id="save-preferences" type="button" disabled>Save Preferences</button></div>
             </div>
           </section>
         </div>
@@ -516,6 +521,142 @@
       let staffLoadError = "";
       let isCreatingStaff = false;
       let isForcedPasswordChange = false;
+      const notificationPreferenceList = document.querySelector("#notification-preference-list");
+      const notificationPreferenceRows = Array.from(
+        notificationPreferenceList.querySelectorAll("[data-preference-role]"),
+      );
+      const savePreferencesButton = document.querySelector("#save-preferences");
+      const NOTIFICATION_PREFERENCE_DEFAULTS = {
+        admin: {
+          new_booking_requests: true,
+          owner_account_pending_approval: true,
+          maintenance_due_reminders: true,
+          weekly_report_summary: false,
+        },
+        staff: {
+          new_booking_requests: true,
+          repair_job_updates: true,
+          maintenance_due_reminders: true,
+          assigned_maintenance_reminders: true,
+        },
+      };
+
+      function getNotificationPreferenceDefaults(role) {
+        const defaults = NOTIFICATION_PREFERENCE_DEFAULTS[role];
+        if (!defaults) {
+          throw new Error("Notification preferences are not available for this role.");
+        }
+        return defaults;
+      }
+
+      function hasValidNotificationPreferences(preferences, defaults) {
+        if (
+          !preferences ||
+          typeof preferences !== "object" ||
+          Array.isArray(preferences)
+        ) {
+          return false;
+        }
+
+        const keys = Object.keys(defaults);
+        return Object.keys(preferences).length === keys.length &&
+          keys.every((key) => typeof preferences[key] === "boolean");
+      }
+
+      async function loadNotificationPreferences(userId, role) {
+        try {
+          const defaults = getNotificationPreferenceDefaults(role);
+          notificationPreferenceRows.forEach((row) => {
+            const isCurrentRole = row.dataset.preferenceRole === role;
+            const input = row.querySelector("[data-preference-key]");
+            row.hidden = !isCurrentRole;
+            input.disabled = true;
+            input.checked = defaults[input.dataset.preferenceKey];
+          });
+
+          const { data, error } = await supabaseClient
+            .from("notification_preferences")
+            .select("preferences")
+            .eq("user_id", userId)
+            .maybeSingle();
+
+          if (error) {
+            throw error;
+          }
+
+          const preferences = data?.preferences ?? defaults;
+          if (!hasValidNotificationPreferences(preferences, defaults)) {
+            throw new Error("Saved notification preferences have an invalid format.");
+          }
+
+          notificationPreferenceRows.forEach((row) => {
+            if (row.hidden) return;
+            const input = row.querySelector("[data-preference-key]");
+            input.checked = preferences[input.dataset.preferenceKey];
+            input.disabled = false;
+          });
+          notificationPreferenceList.hidden = false;
+          notificationPreferenceList.removeAttribute("aria-busy");
+          savePreferencesButton.disabled = false;
+        } catch (error) {
+          console.error("Unable to load notification preferences.", error);
+          showToast("Unable to load notification preferences. Please refresh and try again.");
+        }
+      }
+
+      async function saveNotificationPreferences() {
+        if (!authenticatedProfile || savePreferencesButton.disabled) return;
+
+        const { user, profile } = authenticatedProfile;
+        const rows = notificationPreferenceRows.filter(
+          (row) => row.dataset.preferenceRole === profile.role,
+        );
+        const inputs = rows.map((row) => row.querySelector("[data-preference-key]"));
+        const preferences = Object.fromEntries(
+          inputs.map((input) => [input.dataset.preferenceKey, input.checked]),
+        );
+
+        savePreferencesButton.disabled = true;
+        savePreferencesButton.setAttribute("aria-busy", "true");
+        inputs.forEach((input) => {
+          input.disabled = true;
+        });
+
+        try {
+          const { data, error } = await supabaseClient
+            .from("notification_preferences")
+            .upsert(
+              { user_id: user.id, preferences },
+              { onConflict: "user_id" },
+            )
+            .select("user_id, preferences")
+            .single();
+
+          if (error) {
+            throw error;
+          }
+          if (
+            data?.user_id !== user.id ||
+            !hasValidNotificationPreferences(data.preferences, preferences) ||
+            Object.keys(preferences).some(
+              (key) => data.preferences[key] !== preferences[key],
+            )
+          ) {
+            throw new Error("Supabase did not confirm the saved preferences.");
+          }
+
+          showToast("Preferences saved.");
+        } catch (error) {
+          console.error("Unable to save notification preferences.", error);
+          showToast("Unable to save notification preferences. Please try again.");
+        } finally {
+          savePreferencesButton.disabled = false;
+          savePreferencesButton.removeAttribute("aria-busy");
+          inputs.forEach((input) => {
+            input.disabled = false;
+          });
+        }
+      }
 
       async function getFunctionErrorMessage(error, fallback) {
         if (error?.context instanceof Response) {
@@ -828,7 +969,7 @@
         }
       });
 
-      document.querySelector("#save-preferences").addEventListener("click", () => showToast("Preferences saved."));
+      savePreferencesButton.addEventListener("click", saveNotificationPreferences);
       passwordForm.addEventListener("submit", async (event) => {
         event.preventDefault();
 
@@ -893,6 +1034,7 @@
         if (!authenticatedProfile) return;
 
         const { user, profile } = authenticatedProfile;
+        await loadNotificationPreferences(user.id, profile.role);
         document.querySelector("#display-name").value = profile.full_name || "";
         document.querySelector("#user-email").value = user.email || "";
         document.querySelector("#user-role").value =

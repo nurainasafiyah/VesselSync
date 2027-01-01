@@ -21,12 +21,21 @@
   position: absolute;
   top: 7px;
   right: 7px;
-  width: 7px;
-  height: 7px;
+  display: grid;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  place-items: center;
   border: 1.5px solid #fff;
   border-radius: 50%;
   background: #b94141;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
 }
+
+.notification-dot[hidden] { display: none; }
 
 .notification-panel {
   position: absolute;
@@ -79,6 +88,13 @@
   border-bottom: 1px solid #f0f1f3;
 }
 
+.notification-item[role="button"] { cursor: pointer; }
+
+.notification-item[role="button"]:focus-visible {
+  outline: 2px solid #800000;
+  outline-offset: -2px;
+}
+
 .notification-item:last-child { border-bottom: 0; }
 
 .notification-indicator {
@@ -96,6 +112,12 @@
   font-size: 11px;
   font-weight: 620;
   line-height: 1.35;
+}
+
+.notification-copy .notification-body {
+  color: #626d79;
+  font-size: 10px;
+  line-height: 1.4;
 }
 
 .notification-copy time {
