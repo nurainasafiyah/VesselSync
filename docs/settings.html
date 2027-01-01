@@ -482,6 +482,8 @@
       </section>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
     <script>
       const toast = document.querySelector("#toast");
       let toastTimer;
@@ -493,52 +495,80 @@
       }
 
       const staffCard = document.querySelector("#staff-accounts-card");
-      const staffStorageKey = "vesselsync_staff";
       const staffTableBody = document.querySelector("#staff-table-body");
       const staffSearch = document.querySelector("#staff-search");
       const createStaffOverlay = document.querySelector("#create-staff-overlay");
       const createStaffForm = document.querySelector("#create-staff-form");
+      const openCreateStaffButton = document.querySelector("#open-create-staff");
       const createStaffButton = document.querySelector("#submit-create-staff");
       const staffConfirmOverlay = document.querySelector("#staff-confirm-overlay");
       const staffConfirmMessage = document.querySelector("#staff-confirm-message");
       const staffConfirmAction = document.querySelector("#staff-confirm-action");
+      const passwordForm = document.querySelector("#password-form");
+      const passwordSubmitButton = passwordForm.querySelector('button[type="submit"]');
+      const currentPasswordField = document.querySelector("#current-password");
+      const newPasswordField = document.querySelector("#new-password");
+      const confirmPasswordField = document.querySelector("#confirm-password");
       let staffAccounts = [];
       let pendingStaffAction = null;
+      let authenticatedProfile = null;
+      let isLoadingStaffAccounts = false;
+      let staffLoadError = "";
+      let isCreatingStaff = false;
+      let isForcedPasswordChange = false;
 
-      function getLoggedInRole() {
-        const roleKeys = ["vesselsync_role", "vesselsync-role", "userRole", "role"];
-        for (const key of roleKeys) {
-          const value = localStorage.getItem(key) || sessionStorage.getItem(key);
-          if (value) return value;
+      async function getFunctionErrorMessage(error, fallback) {
+        if (error?.context instanceof Response) {
+          try {
+            const responseBody = await error.context.clone().json();
+            if (typeof responseBody?.error === "string") {
+              return responseBody.error;
+            }
+          } catch (responseError) {
+            console.warn("Unable to read the Edge Function error response.", responseError);
+          }
         }
-        return document.querySelector("#user-role")?.value || "";
+
+        return error?.message ? `${fallback} ${error.message}` : fallback;
       }
 
-      function isAdminRole(role) {
-        return ["admin", "administrator"].includes(String(role).trim().toLowerCase());
-      }
+      function toStaffAccount(profile) {
+        if (
+          !profile ||
+          typeof profile.user_id !== "string" ||
+          typeof profile.full_name !== "string" ||
+          typeof profile.email !== "string"
+        ) {
+          throw new Error("The Staff service returned an invalid account.");
+        }
 
-      function loadStaffAccounts() {
-        const seed = [{
-          id: "staff-nurul",
-          name: "Nurul Staff",
-          email: "nurul@obmtechnic.com",
+        return {
+          id: profile.user_id,
+          name: profile.full_name,
+          email: profile.email,
           status: "Active",
-          created: "2027-01-01T00:00:00.000Z"
-        }];
-        try {
-          const saved = JSON.parse(localStorage.getItem(staffStorageKey));
-          staffAccounts = Array.isArray(saved) ? saved : seed;
-        } catch (_) {
-          staffAccounts = seed;
-        }
-        if (!localStorage.getItem(staffStorageKey)) {
-          localStorage.setItem(staffStorageKey, JSON.stringify(staffAccounts));
-        }
+          created: typeof profile.created_at === "string" ? profile.created_at : ""
+        };
       }
 
-      function persistStaffAccounts() {
-        localStorage.setItem(staffStorageKey, JSON.stringify(staffAccounts));
+      function renderStaffMessage(message, actionLabel, action) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.className = "staff-empty";
+        cell.append(document.createTextNode(message));
+
+        if (actionLabel && action) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "button secondary";
+          button.textContent = actionLabel;
+          button.addEventListener("click", action);
+          cell.append(" ", button);
+        }
+
+        row.append(cell);
+        staffTableBody.replaceChildren(row);
       }
 
       function createStaffCell(text) {
@@ -553,15 +583,24 @@
           !query || account.name.toLowerCase().includes(query) || account.email.toLowerCase().includes(query)
         );
         staffTableBody.replaceChildren();
+        staffTableBody.setAttribute("aria-busy", String(isLoadingStaffAccounts));
+
+        if (isLoadingStaffAccounts) {
+          renderStaffMessage("Loading Staff accounts...");
+          return;
+        }
+
+        if (staffLoadError) {
+          renderStaffMessage(
+            staffLoadError,
+            "Retry",
+            () => void loadStaffAccounts(),
+          );
+          return;
+        }
 
         if (!visibleAccounts.length) {
-          const row = document.createElement("tr");
-          const cell = document.createElement("td");
-          cell.colSpan = 5;
-          cell.className = "staff-empty";
-          cell.textContent = "No staff accounts yet.";
-          row.append(cell);
-          staffTableBody.append(row);
+          renderStaffMessage("No staff accounts yet.");
           return;
         }
 
@@ -600,7 +639,6 @@
           toggleButton.textContent = account.status === "Active" ? "Disable" : "Enable";
           toggleButton.addEventListener("click", () => {
             account.status = account.status === "Active" ? "Disabled" : "Active";
-            persistStaffAccounts();
             renderStaffAccounts();
           });
 
@@ -612,7 +650,6 @@
             `Delete staff account ${account.name}?`,
             () => {
               staffAccounts = staffAccounts.filter((item) => item.id !== account.id);
-              persistStaffAccounts();
               renderStaffAccounts();
             }
           ));
@@ -624,9 +661,49 @@
         });
       }
 
+      async function loadStaffAccounts() {
+        if (authenticatedProfile?.profile.role !== "admin") return;
+
+        isLoadingStaffAccounts = true;
+        staffLoadError = "";
+        openCreateStaffButton.disabled = true;
+        renderStaffAccounts();
+
+        try {
+          const { data, error } = await supabaseClient.functions.invoke(
+            "admin-user-management",
+            { body: { action: "list" } },
+          );
+
+          if (error) {
+            throw new Error(
+              await getFunctionErrorMessage(error, "Unable to load Staff accounts."),
+            );
+          }
+          if (!data || !Array.isArray(data.staff)) {
+            throw new Error("The Staff service returned an invalid account list.");
+          }
+
+          staffAccounts = data.staff.map(toStaffAccount);
+        } catch (error) {
+          console.error("Unable to load Staff accounts.", error);
+          staffLoadError = error instanceof Error
+            ? error.message
+            : "Unable to load Staff accounts.";
+          showToast(staffLoadError);
+        } finally {
+          isLoadingStaffAccounts = false;
+          openCreateStaffButton.disabled = false;
+          renderStaffAccounts();
+        }
+      }
+
       function openCreateStaffModal() {
+        if (authenticatedProfile?.profile.role !== "admin" || isLoadingStaffAccounts) {
+          return;
+        }
         createStaffForm.reset();
-        createStaffButton.disabled = true;
+        validateCreateStaffForm();
         createStaffOverlay.hidden = false;
         document.querySelector("#staff-full-name").focus();
       }
@@ -640,7 +717,7 @@
         const email = document.querySelector("#staff-email").value.trim();
         const password = document.querySelector("#staff-password").value;
         const confirmPassword = document.querySelector("#staff-confirm-password").value;
-        createStaffButton.disabled = !(
+        createStaffButton.disabled = isCreatingStaff || !(
           name &&
           /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
           password.length >= 8 &&
@@ -659,25 +736,68 @@
         pendingStaffAction = null;
       }
 
-      document.querySelector("#open-create-staff").addEventListener("click", openCreateStaffModal);
+      openCreateStaffButton.addEventListener("click", openCreateStaffModal);
       document.querySelectorAll("[data-close-create]").forEach((button) => button.addEventListener("click", closeCreateStaffModal));
       document.querySelectorAll("[data-close-confirm]").forEach((button) => button.addEventListener("click", closeStaffConfirm));
       createStaffForm.addEventListener("input", validateCreateStaffForm);
-      createStaffForm.addEventListener("submit", (event) => {
+      createStaffForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         validateCreateStaffForm();
-        if (createStaffButton.disabled) return;
-        staffAccounts.push({
-          id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `staff-${Date.now()}`,
-          name: document.querySelector("#staff-full-name").value.trim(),
-          email: document.querySelector("#staff-email").value.trim(),
-          status: "Active",
-          created: new Date().toISOString()
-        });
-        persistStaffAccounts();
-        closeCreateStaffModal();
-        renderStaffAccounts();
-        showToast("Staff account created. Temporary password must be changed on first login.");
+        if (
+          createStaffButton.disabled ||
+          authenticatedProfile?.profile.role !== "admin"
+        ) {
+          return;
+        }
+
+        isCreatingStaff = true;
+        createStaffButton.textContent = "Creating...";
+        createStaffButton.setAttribute("aria-busy", "true");
+        validateCreateStaffForm();
+
+        try {
+          const { data, error } = await supabaseClient.functions.invoke(
+            "admin-user-management",
+            {
+              body: {
+                action: "create",
+                fullName: document.querySelector("#staff-full-name").value.trim(),
+                email: document.querySelector("#staff-email").value.trim(),
+                temporaryPassword: document.querySelector("#staff-password").value,
+              },
+            },
+          );
+
+          if (error) {
+            throw new Error(
+              await getFunctionErrorMessage(error, "Unable to create the Staff account."),
+            );
+          }
+          if (!data?.staff) {
+            throw new Error("The Staff service did not confirm account creation.");
+          }
+
+          const newAccount = toStaffAccount(data.staff);
+          staffAccounts = [
+            newAccount,
+            ...staffAccounts.filter((account) => account.id !== newAccount.id),
+          ];
+          staffLoadError = "";
+          createStaffForm.reset();
+          closeCreateStaffModal();
+          renderStaffAccounts();
+          showToast("Staff account created. Temporary password must be changed on first login.");
+        } catch (error) {
+          console.error("Unable to create the Staff account.", error);
+          showToast(error instanceof Error
+            ? error.message
+            : "Unable to create the Staff account.");
+        } finally {
+          isCreatingStaff = false;
+          createStaffButton.textContent = "Create Staff Account";
+          createStaffButton.removeAttribute("aria-busy");
+          validateCreateStaffForm();
+        }
       });
 
       document.querySelectorAll("[data-password-toggle]").forEach((button) => {
@@ -708,16 +828,97 @@
         }
       });
 
-      if (isAdminRole(getLoggedInRole())) {
-        loadStaffAccounts();
-        renderStaffAccounts();
-        staffCard.hidden = false;
+      document.querySelector("#save-preferences").addEventListener("click", () => showToast("Preferences saved."));
+      passwordForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        if (!isForcedPasswordChange) {
+          showToast("Password update submitted.");
+          return;
+        }
+
+        if (newPasswordField.value.length < 8 || !newPasswordField.value.trim()) {
+          showToast("New password must contain at least 8 characters.");
+          newPasswordField.focus();
+          return;
+        }
+        if (newPasswordField.value !== confirmPasswordField.value) {
+          showToast("New password and confirmation do not match.");
+          confirmPasswordField.focus();
+          return;
+        }
+
+        passwordSubmitButton.disabled = true;
+        passwordSubmitButton.textContent = "Updating...";
+        passwordSubmitButton.setAttribute("aria-busy", "true");
+
+        try {
+          const { data, error } = await supabaseClient.functions.invoke(
+            "change-staff-password",
+            { body: { newPassword: newPasswordField.value } },
+          );
+
+          if (error) {
+            throw new Error(
+              await getFunctionErrorMessage(error, "Unable to update the password."),
+            );
+          }
+          if (data?.success !== true) {
+            throw new Error("The password service did not confirm the update.");
+          }
+
+          isForcedPasswordChange = false;
+          passwordForm.reset();
+          showToast("Password changed. Redirecting to your dashboard...");
+          window.setTimeout(
+            () => window.location.assign("dashboard-vessel-list.html"),
+            1200,
+          );
+        } catch (error) {
+          console.error("Unable to complete the required password change.", error);
+          showToast(error instanceof Error
+            ? error.message
+            : "Unable to update the password.");
+        } finally {
+          passwordSubmitButton.disabled = false;
+          passwordSubmitButton.textContent = isForcedPasswordChange
+            ? "Change Password"
+            : "Update Password";
+          passwordSubmitButton.removeAttribute("aria-busy");
+        }
+      });
+
+      async function initializeSettingsPage() {
+        authenticatedProfile = await initializeProtectedPage();
+        if (!authenticatedProfile) return;
+
+        const { user, profile } = authenticatedProfile;
+        document.querySelector("#display-name").value = profile.full_name || "";
+        document.querySelector("#user-email").value = user.email || "";
+        document.querySelector("#user-role").value =
+          profile.role === "admin" ? "Administrator" : "Staff";
+
+        isForcedPasswordChange =
+          profile.role === "staff" &&
+          user.app_metadata?.must_change_password === true;
+
+        if (isForcedPasswordChange) {
+          currentPasswordField.closest(".field").hidden = true;
+          currentPasswordField.required = false;
+          newPasswordField.required = true;
+          confirmPasswordField.required = true;
+          passwordSubmitButton.textContent = "Change Password";
+        }
+
+        if (profile.role === "admin") {
+          staffCard.hidden = false;
+          await loadStaffAccounts();
+        }
       }
 
-      document.querySelector("#save-preferences").addEventListener("click", () => showToast("Preferences saved."));
-      document.querySelector("#password-form").addEventListener("submit", (event) => {
-        event.preventDefault();
-        showToast("Password update submitted.");
+      initializeSettingsPage().catch((error) => {
+        console.error("Unable to initialize Settings.", error);
+        showToast("Unable to load Settings. Please try again.");
       });
     </script>
     <script defer src="notification-dropdown.js"></script>
