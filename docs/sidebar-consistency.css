@@ -1,5 +1,35 @@
 /* Shared admin/staff sidebar consistency */
+.sidebar {
+  height: 100vh;
+  min-height: 0;
+}
+
+.sidebar > .brand-lockup,
+.sidebar > .nav-label,
+.sidebar > .sidebar-bottom {
+  flex-shrink: 0;
+}
+
+.sidebar > .primary-nav {
+  min-height: 0;
+  flex: 1 1 auto;
+  align-content: start;
+  grid-auto-rows: max-content;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sidebar > .sidebar-bottom {
+  margin-top: 0;
+}
+
 .sidebar .nav-item {
+  height: auto;
+  min-height: 38px;
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  padding: 8px 12px;
+  align-self: start;
   font-size: 12px !important;
   font-weight: 540 !important;
   text-decoration: underline !important;
@@ -49,4 +79,106 @@
   border-radius: 50%;
   background: #4a9d77;
   content: "";
+}
+
+.sidebar .maintenance-group {
+  display: grid;
+  align-self: start;
+  gap: 3px;
+}
+
+.sidebar .maintenance-parent {
+  min-height: 38px;
+  padding: 8px 12px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.sidebar .maintenance-parent:hover {
+  background: #f7f5f5;
+  color: #303943;
+}
+
+.sidebar .maintenance-chevron {
+  margin-left: auto;
+  width: auto;
+  height: auto;
+  flex: 0 0 auto;
+  font-size: 16px;
+  line-height: 1;
+  text-decoration: none;
+  transition: transform 150ms ease;
+}
+
+.sidebar .maintenance-subnav {
+  display: grid;
+  gap: 3px;
+  padding: 0 0 2px 32px;
+  max-height: 80px;
+  overflow: hidden;
+  opacity: 1;
+  transition:
+    max-height 150ms ease,
+    opacity 150ms ease,
+    padding 150ms ease;
+}
+
+.sidebar .maintenance-group.is-closed .maintenance-subnav {
+  max-height: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sidebar .maintenance-subnav .nav-item {
+  min-height: 34px;
+  gap: 9px;
+  padding: 7px 9px 7px 0;
+  font-size: 11px;
+}
+
+.sidebar .maintenance-subnav .nav-item svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  color: #9ca3af;
+}
+
+.sidebar .maintenance-subnav .nav-item.is-active {
+  background: #f8eeee;
+  color: #800000;
+}
+
+.sidebar .maintenance-subnav .nav-item.is-active svg {
+  color: #800000;
+}
+
+.sidebar .maintenance-subnav .new-badge {
+  display: inline-flex;
+  min-height: 16px;
+  align-items: center;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #dcf7e7;
+  color: #26764d;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.sidebar .maintenance-subnav .new-badge.amber {
+  background: #fff0c9;
+  color: #8a5a00;
+}
+
+@media (max-width: 820px) {
+  .sidebar {
+    height: auto;
+  }
+
+  .sidebar > .primary-nav {
+    overflow-y: visible;
+  }
 }
