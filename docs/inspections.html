@@ -202,6 +202,16 @@
         letter-spacing: -.055em;
       }
       .page-header p:not(.eyebrow) { margin: 8px 0 0; color: #8a939e; font-size: 11px; }
+      .page-error {
+        margin: 0 0 18px;
+        padding: 11px 13px;
+        border: 1px solid #f0d1d1;
+        border-radius: 7px;
+        background: #fff7f7;
+        color: #8f3030;
+        font-size: 11px;
+      }
+      .page-error[hidden] { display: none; }
       .button-primary, .button-secondary, .button-small {
         display: inline-flex;
         min-height: 36px;
@@ -384,8 +394,10 @@
       }
       .form-field textarea { min-height: 76px; resize: vertical; }
       .checklist { display: grid; gap: 9px; }
-      .checklist label { display: flex; align-items: center; gap: 8px; font-weight: 450; }
-      .checklist input { width: 15px; height: 15px; min-height: 0; accent-color: var(--maroon); }
+      .checklist-item { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+      .checklist-item > span { flex: 1 1 220px; }
+      .checklist-choice { display: inline-flex; align-items: center; gap: 5px; font-weight: 450; }
+      .checklist-choice input { width: 15px; height: 15px; min-height: 0; accent-color: var(--maroon); }
       .dialog-actions {
         display: flex;
         justify-content: flex-end;
@@ -502,7 +514,7 @@
           <span class="workspace-name">OBM Technic</span>
           <span class="workspace-status">Workspace active</span>
         </div>
-        <a class="logout-link" href="index.html">
+        <a class="logout-link" href="index.html" data-logout>
           <svg viewBox="0 0 20 20" fill="none"><path d="M8.1 4H4.4a1.4 1.4 0 0 0-1.4 1.4v9.2A1.4 1.4 0 0 0 4.4 16h3.7M12.2 6.2l3.8 3.8-3.8 3.8M7.1 10h8.7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
           Log Out
         </a>
@@ -522,8 +534,8 @@
               <span class="notification-dot"></span>
             </button>
             <div class="user-menu">
-              <span class="avatar">AD</span>
-              <span class="user-details"><strong>Admin User</strong><span>Administrator</span></span>
+              <span class="avatar" data-auth-initials></span>
+              <span class="user-details"><strong data-auth-full-name></strong><span data-auth-role></span></span>
             </div>
           </div>
         </header>
@@ -533,8 +545,9 @@
             <h1 id="inspections-heading">Safety Inspections</h1>
             <p>Review previous inspections and record new safety checks.</p>
           </div>
-          <button class="button-primary" id="new-inspection" type="button">New Inspection</button>
+          <button class="button-primary" id="new-inspection" type="button" disabled>New Inspection</button>
         </section>
+        <p class="page-error" id="page-error" role="alert" hidden></p>
         <div class="metrics-grid" aria-label="Inspection summary">
           <article class="metric-card"><div><span class="metric-label">Total Inspections</span><strong class="metric-value" id="total-count">0</strong></div><span class="metric-icon blue">✓</span></article>
           <article class="metric-card"><div><span class="metric-label">Passed</span><strong class="metric-value" id="passed-count">0</strong></div><span class="metric-icon green">✓</span></article>
@@ -564,7 +577,7 @@
               <tbody id="inspection-table-body"></tbody>
             </table>
           </div>
-          <footer class="table-footer"><span id="inspection-count">0 records</span><span>Local inspection records</span></footer>
+          <footer class="table-footer"><span id="inspection-count">0 records</span><span>Supabase inspection records</span></footer>
         </section>
       </div>
     </main>
@@ -585,7 +598,7 @@
           </div>
           <div class="form-field full-width">
             <label for="inspection-inspector">Inspector</label>
-            <select id="inspection-inspector" required></select>
+            <input id="inspection-inspector" type="text" maxlength="120" required />
           </div>
           <div class="form-field full-width">
             <label>Checklist</label>
@@ -615,10 +628,12 @@
       </div>
     </dialog>
     <div class="toast" id="toast" role="status" hidden></div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
     <script>
-      const STORAGE_KEY = "vesselsync_inspections";
-      const vessels = ["MV Ocean Star", "Owner Test Vessel", "Testing Owner Vessel", "KM RAWA"];
-      const inspectors = ["Encik Badrul", "Ahmad", "Nurul"];
+      const vessels = [];
+      const inspections = [];
+      let defaultInspectorName = "";
       const checklistItems = [
         "Fire extinguishers accessible",
         "Emergency exits clear",
@@ -626,26 +641,19 @@
         "Electrical wiring secured",
         "Bilge pump functional"
       ];
-      const seedInspections = [
-        { id: "seed-1", vessel: "MV Ocean Star", regNo: "VS-2001", date: "2026-12-20", inspector: "Encik Badrul", checklist: [true, true, true, true, true], notes: "All safety equipment passed.", status: "Passed" },
-        { id: "seed-2", vessel: "Owner Test Vessel", regNo: "VS-2002", date: "2026-12-18", inspector: "Ahmad", checklist: [true, true, true, false, false], notes: "Replace damaged life jackets and inspect bilge pump.", status: "Failed" },
-        { id: "seed-3", vessel: "Testing Owner Vessel", regNo: "VS-2003", date: "2026-12-10", inspector: "Nurul", checklist: [true, true, true, true], notes: "No findings.", status: "Passed" },
-        { id: "seed-4", vessel: "MV Ocean Star", regNo: "VS-2001", date: "2026-11-30", inspector: "Encik Badrul", checklist: [false, false, false, false, false], notes: "Inspection overdue.", status: "Overdue" }
-      ];
-      let inspections = loadInspections();
       let activeStatus = "All";
 
-      function loadInspections() {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) {
-          try { return JSON.parse(stored); } catch (_) {}
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(seedInspections));
-        return seedInspections;
+      function localDateValue(date = new Date()) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
       }
 
-      function saveInspections() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(inspections));
+      function showPageError(message) {
+        const error = document.getElementById("page-error");
+        error.textContent = message;
+        error.hidden = !message;
       }
 
       function formatDate(value) {
@@ -657,13 +665,21 @@
         return "status-" + status.toLowerCase();
       }
 
+      function displayStatus(item) {
+        if (item.status === "Failed" && item.inspection_date < localDateValue()) {
+          return "Overdue";
+        }
+        return item.status;
+      }
+
       function render() {
         const search = document.getElementById("inspection-search").value.trim().toLowerCase();
         const vesselFilter = document.getElementById("vessel-filter").value;
         const filtered = inspections.filter((item) => {
-          const statusMatch = activeStatus === "All" || item.status === activeStatus;
-          const vesselMatch = vesselFilter === "All" || item.vessel === vesselFilter;
-          const searchMatch = !search || (item.vessel + " " + item.inspector + " " + item.regNo).toLowerCase().includes(search);
+          const statusMatch = activeStatus === "All" || displayStatus(item) === activeStatus;
+          const vesselMatch = vesselFilter === "All" || item.vessel_id === vesselFilter;
+          const vessel = item.vessel || {};
+          const searchMatch = !search || (vessel.vessel_name + " " + item.inspector + " " + (vessel.registration_number || "")).toLowerCase().includes(search);
           return statusMatch && vesselMatch && searchMatch;
         });
         const body = document.getElementById("inspection-table-body");
@@ -671,16 +687,18 @@
           body.innerHTML = '<tr class="empty-row"><td colspan="6">No inspections recorded yet.</td></tr>';
         } else {
           body.innerHTML = filtered.map((item) => {
-            const checked = item.checklist.filter(Boolean).length;
-            const total = item.checklist.length;
-            return '<tr><td><span class="cell-primary">' + escapeHtml(item.vessel) + '</span><span class="cell-secondary">' + escapeHtml(item.regNo || "") + '</span></td><td>' + formatDate(item.date) + '</td><td>' + escapeHtml(item.inspector) + '</td><td>' + checked + "/" + total + " passed</td><td><span class=\"status-pill " + statusClass(item.status) + "\">" + item.status + '</span></td><td><button class="button-small" type="button" data-view="' + item.id + '">View</button></td></tr>';
+            const checklist = Array.isArray(item.checklist) ? item.checklist : [];
+            const checked = checklist.filter(Boolean).length;
+            const status = displayStatus(item);
+            const vessel = item.vessel || {};
+            return '<tr><td><span class="cell-primary">' + escapeHtml(vessel.vessel_name || "Unknown vessel") + '</span><span class="cell-secondary">' + escapeHtml(vessel.registration_number || "") + '</span></td><td>' + formatDate(item.inspection_date) + '</td><td>' + escapeHtml(item.inspector) + '</td><td>' + checked + "/" + checklistItems.length + " passed</td><td><span class=\"status-pill " + statusClass(status) + "\">" + escapeHtml(status) + '</span></td><td><button class="button-small" type="button" data-view="' + escapeHtml(item.id) + '">View</button></td></tr>';
           }).join("");
         }
         document.getElementById("inspection-count").textContent = filtered.length + (filtered.length === 1 ? " record" : " records");
         document.getElementById("total-count").textContent = inspections.length;
-        document.getElementById("passed-count").textContent = inspections.filter((item) => item.status === "Passed").length;
-        document.getElementById("failed-count").textContent = inspections.filter((item) => item.status === "Failed").length;
-        document.getElementById("overdue-count").textContent = inspections.filter((item) => item.status === "Overdue").length;
+        document.getElementById("passed-count").textContent = inspections.filter((item) => displayStatus(item) === "Passed").length;
+        document.getElementById("failed-count").textContent = inspections.filter((item) => displayStatus(item) === "Failed").length;
+        document.getElementById("overdue-count").textContent = inspections.filter((item) => displayStatus(item) === "Overdue").length;
       }
 
       function escapeHtml(value) {
@@ -697,34 +715,90 @@
 
       function calculateStatus(checklist, date) {
         const allChecked = checklist.every(Boolean);
-        const past = date && new Date(date + "T23:59:59") < new Date();
+        const past = date < localDateValue();
         if (past && !allChecked) return "Overdue";
         return allChecked ? "Passed" : "Failed";
       }
 
       function openNewInspection() {
-        document.getElementById("inspection-form").reset();
-        document.getElementById("inspection-date").value = new Date().toISOString().slice(0, 10);
+        const form = document.getElementById("inspection-form");
+        form.reset();
+        document.getElementById("inspection-inspector").value = defaultInspectorName;
+        document.getElementById("inspection-date").value = localDateValue();
         document.getElementById("inspection-dialog").showModal();
       }
 
       function openView(id) {
         const item = inspections.find((record) => record.id === id);
         if (!item) return;
+        const checklist = Array.isArray(item.checklist) ? item.checklist : [];
         const rows = checklistItems.map((label, index) => {
-          const passed = Boolean(item.checklist[index]);
+          const passed = checklist[index] === true;
           return '<div class="view-check-item"><span>' + escapeHtml(label) + '</span><strong class="' + (passed ? "pass" : "fail") + '">' + (passed ? "Pass" : "Fail") + "</strong></div>";
         }).join("");
+        const vessel = item.vessel || {};
+        const status = displayStatus(item);
         document.getElementById("view-inspection-content").innerHTML =
-          '<div class="view-grid"><div class="view-field"><strong>Vessel</strong><span>' + escapeHtml(item.vessel) + '</span></div><div class="view-field"><strong>Date</strong><span>' + formatDate(item.date) + '</span></div><div class="view-field"><strong>Inspector</strong><span>' + escapeHtml(item.inspector) + '</span></div><div class="view-field"><strong>Status</strong><span class="status-pill ' + statusClass(item.status) + '">' + item.status + '</span></div></div><div class="view-checklist">' + rows + '</div><div class="view-field" style="margin-top:18px"><strong>Notes / Findings</strong><p>' + escapeHtml(item.notes || "None") + '</p></div>';
+          '<div class="view-grid"><div class="view-field"><strong>Vessel</strong><span>' + escapeHtml(vessel.vessel_name || "Unknown vessel") + '</span></div><div class="view-field"><strong>Date</strong><span>' + formatDate(item.inspection_date) + '</span></div><div class="view-field"><strong>Inspector</strong><span>' + escapeHtml(item.inspector) + '</span></div><div class="view-field"><strong>Status</strong><span class="status-pill ' + statusClass(status) + '">' + escapeHtml(status) + '</span></div></div><div class="view-checklist">' + rows + '</div><div class="view-field" style="margin-top:18px"><strong>Notes / Findings</strong><p>' + escapeHtml(item.notes || "None") + '</p></div>';
         document.getElementById("view-dialog").showModal();
       }
 
-      function initialize() {
-        document.getElementById("inspection-vessel").innerHTML = vessels.map((vessel) => '<option>' + escapeHtml(vessel) + '</option>').join("");
-        document.getElementById("inspection-inspector").innerHTML = inspectors.map((inspector) => '<option>' + escapeHtml(inspector) + '</option>').join("");
-        document.getElementById("vessel-filter").insertAdjacentHTML("beforeend", vessels.map((vessel) => '<option>' + escapeHtml(vessel) + '</option>').join(""));
-        document.getElementById("inspection-checklist").innerHTML = checklistItems.map((item) => '<label><input type="checkbox" />' + escapeHtml(item) + '</label>').join("");
+      function renderVesselOptions() {
+        const formSelect = document.getElementById("inspection-vessel");
+        const filterSelect = document.getElementById("vessel-filter");
+        const selectedFilter = filterSelect.value;
+        formSelect.replaceChildren(new Option("Select a vessel", ""));
+        filterSelect.replaceChildren(new Option("All Vessels", "All"));
+        vessels.forEach((vessel) => {
+          const label = `${vessel.vessel_name} (${vessel.registration_number || "No registration"})`;
+          formSelect.add(new Option(label, vessel.id));
+          filterSelect.add(new Option(label, vessel.id));
+        });
+        if (vessels.some((vessel) => vessel.id === selectedFilter)) {
+          filterSelect.value = selectedFilter;
+        }
+        document.getElementById("new-inspection").disabled = vessels.length === 0;
+      }
+
+      async function loadVessels() {
+        const { data, error } = await supabaseClient
+          .from("vessels")
+          .select("id, vessel_name, registration_number")
+          .order("vessel_name");
+        if (error) throw error;
+        vessels.splice(0, vessels.length, ...(data || []));
+        renderVesselOptions();
+        if (!vessels.length) {
+          showPageError("Register a vessel before recording a safety inspection.");
+        }
+      }
+
+      async function loadInspections() {
+        const loaded = [];
+        const pageSize = 1000;
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error } = await supabaseClient
+            .from("safety_inspections")
+            .select("id, vessel_id, inspection_date, inspector, checklist, notes, status, created_at, vessel:vessels(vessel_name, registration_number)")
+            .order("inspection_date", { ascending: false })
+            .order("created_at", { ascending: false })
+            .range(offset, offset + pageSize - 1);
+          if (error) throw error;
+          loaded.push(...(data || []));
+          if (!data || data.length < pageSize) break;
+        }
+        inspections.splice(0, inspections.length, ...loaded);
+        render();
+      }
+
+      function initialize(authenticatedProfile) {
+        document.getElementById("inspection-vessel").required = true;
+        document.getElementById("inspection-date").max = localDateValue();
+        defaultInspectorName = authenticatedProfile.profile.full_name || "";
+        document.getElementById("inspection-inspector").value = defaultInspectorName;
+        document.getElementById("inspection-checklist").innerHTML = checklistItems.map((item, index) =>
+          '<div class="checklist-item"><span>' + escapeHtml(item) + '</span><label class="checklist-choice"><input type="radio" name="check-' + index + '" value="pass" required />Pass</label><label class="checklist-choice"><input type="radio" name="check-' + index + '" value="fail" required />Fail</label></div>'
+        ).join("");
         document.getElementById("today-label").textContent = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
         document.getElementById("new-inspection").addEventListener("click", openNewInspection);
         document.querySelectorAll("[data-close-new]").forEach((button) => button.addEventListener("click", () => document.getElementById("inspection-dialog").close()));
@@ -740,29 +814,69 @@
           const button = event.target.closest("[data-view]");
           if (button) openView(button.dataset.view);
         });
-        document.getElementById("inspection-form").addEventListener("submit", (event) => {
+        document.getElementById("inspection-table-body").innerHTML = '<tr class="empty-row"><td colspan="6">Loading inspection records...</td></tr>';
+        const form = document.getElementById("inspection-form");
+        form.addEventListener("submit", async (event) => {
           event.preventDefault();
-          const checklist = Array.from(document.querySelectorAll("#inspection-checklist input")).map((input) => input.checked);
+          if (!form.reportValidity()) return;
+          const checklist = checklistItems.map((_, index) =>
+            form.querySelector('input[name="check-' + index + '"]:checked').value === "pass"
+          );
           const date = document.getElementById("inspection-date").value;
-          const vessel = document.getElementById("inspection-vessel").value;
-          inspections.push({
-            id: "inspection-" + Date.now(),
-            vessel,
-            regNo: vessel === "MV Ocean Star" ? "VS-2001" : vessel === "Owner Test Vessel" ? "VS-2002" : vessel === "Testing Owner Vessel" ? "VS-2003" : "VS-2004",
-            date,
-            inspector: document.getElementById("inspection-inspector").value,
-            checklist,
-            notes: document.getElementById("inspection-notes").value.trim(),
-            status: calculateStatus(checklist, date)
-          });
-          saveInspections();
-          render();
+          const inspector = document.getElementById("inspection-inspector").value.trim();
+          if (!inspector) {
+            showToast("Enter an inspector name.");
+            return;
+          }
+          const submitButton = form.querySelector('[type="submit"]');
+          submitButton.disabled = true;
+          try {
+            const { error } = await supabaseClient.from("safety_inspections").insert({
+              vessel_id: document.getElementById("inspection-vessel").value,
+              inspection_date: date,
+              inspector,
+              checklist,
+              notes: document.getElementById("inspection-notes").value.trim(),
+              status: calculateStatus(checklist, date),
+              created_by: authenticatedProfile.user.id
+            });
+            if (error) throw error;
+          } catch (error) {
+            console.error("Unable to save safety inspection.", error);
+            showToast("Inspection save failed. Please try again.");
+            submitButton.disabled = false;
+            return;
+          } finally {
+            submitButton.disabled = false;
+          }
           document.getElementById("inspection-dialog").close();
+          form.reset();
           showToast("Inspection saved");
+          showPageError("");
+          try {
+            await loadInspections();
+          } catch (error) {
+            console.error("Unable to reload safety inspections after saving.", error);
+            showPageError("Inspection saved, but the history could not be refreshed. Reload the page to see the latest records.");
+            showToast("Inspection saved; history refresh failed.");
+          }
         });
-        render();
+        Promise.allSettled([loadVessels(), loadInspections()]).then((results) => {
+          const failures = results.filter((result) => result.status === "rejected");
+          if (failures.length) {
+            failures.forEach((result) => console.error("Unable to load safety inspection data.", result.reason));
+            showPageError("Some inspection data could not be loaded. Refresh the page or try again later.");
+            if (failures.length === 2) {
+              document.getElementById("inspection-table-body").innerHTML = '<tr class="empty-row"><td colspan="6">Inspection records could not be loaded.</td></tr>';
+            }
+          }
+        });
       }
-      initialize();
+
+      initializeLogoutButtons();
+      initializeProtectedPage().then((authenticatedProfile) => {
+        if (authenticatedProfile) initialize(authenticatedProfile);
+      });
     </script>
   </body>
 </html>
