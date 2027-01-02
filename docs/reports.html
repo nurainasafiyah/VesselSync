@@ -233,7 +233,7 @@
 
       .metrics-grid {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 15px;
         margin-bottom: 28px;
       }
@@ -439,6 +439,7 @@
           <article class="metric-card"><div><span class="metric-label">New Repair Records / Week</span><strong class="metric-value" id="new-repair-records-week-value">Loading...</strong><span class="metric-caption" id="new-repair-records-week-caption">Records created this week</span></div><span class="metric-icon" aria-hidden="true">↗</span></article>
           <article class="metric-card"><div><span class="metric-label">Quotation Lead Time</span><strong class="metric-value" id="quotation-lead-time-value">Loading...</strong><span class="metric-caption" id="quotation-lead-time-caption">OBM 2-day target</span></div><span class="metric-icon" aria-hidden="true">◷</span></article>
           <article class="metric-card"><div><span class="metric-label">Total Repairs This Month</span><strong class="metric-value" id="total-repairs-month-value">Loading...</strong><span class="metric-caption" id="total-repairs-month-caption">Based on repair date</span></div><span class="metric-icon" aria-hidden="true">✓</span></article>
+          <article class="metric-card"><div><span class="metric-label">All-Time Total Repairs</span><strong class="metric-value" id="total-repairs-all-time-value">Loading...</strong><span class="metric-caption" id="total-repairs-all-time-caption">All repair records</span></div><span class="metric-icon" aria-hidden="true">Σ</span></article>
           <article class="metric-card"><div><span class="metric-label">Recurring Issues</span><strong class="metric-value" id="recurring-issues-value">Loading...</strong><span class="metric-caption" id="recurring-issues-caption">Repeated repair titles</span></div><span class="metric-icon" aria-hidden="true">!</span></article>
         </section>
 
@@ -459,6 +460,13 @@
                   <tr><td class="empty-state" colspan="4">Loading vessel repair counts...</td></tr>
                 </tbody>
               </table>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header"><h2>Booking Status Summary</h2></div>
+            <div class="status-list" id="booking-status-summary" aria-live="polite">
+              <div class="empty-state">Loading booking statuses...</div>
             </div>
           </article>
         </section>
@@ -483,21 +491,27 @@
 
       async function loadQuotationLeadTime() {
         try {
-          const { data, error } = await supabaseClient
-            .from("bookings")
-            .select("created_at, quotation_sent_at")
-            .not("quotation_sent_at", "is", null);
+          const bookings = await fetchAllReportRows((start, end) =>
+            supabaseClient
+              .from("bookings")
+              .select("created_at, quotation_sent_at")
+              .not("quotation_sent_at", "is", null)
+              .order("created_at", { ascending: true })
+              .range(start, end),
+          );
+          const leadTimesInDays = bookings
+            .map((booking) => {
+              const createdAt = Date.parse(booking.created_at);
+              const quotationSentAt = Date.parse(booking.quotation_sent_at);
+              if (!Number.isFinite(createdAt) || !Number.isFinite(quotationSentAt)) {
+                return null;
+              }
 
-          if (error) {
-            throw error;
-          }
-
-          const leadTimesInDays = data
-            .map((booking) =>
-              (Date.parse(booking.quotation_sent_at) - Date.parse(booking.created_at)) /
-              millisecondsPerDay
-            )
-            .filter(Number.isFinite);
+              const leadTime =
+                (quotationSentAt - createdAt) / millisecondsPerDay;
+              return leadTime >= 0 ? leadTime : null;
+            })
+            .filter((leadTime) => leadTime !== null);
           const quotationCount = leadTimesInDays.length;
 
           if (quotationCount === 0) {
@@ -530,10 +544,13 @@
       const newRepairRecordsWeekCaption = document.querySelector("#new-repair-records-week-caption");
       const totalRepairsMonthValue = document.querySelector("#total-repairs-month-value");
       const totalRepairsMonthCaption = document.querySelector("#total-repairs-month-caption");
+      const totalRepairsAllTimeValue = document.querySelector("#total-repairs-all-time-value");
+      const totalRepairsAllTimeCaption = document.querySelector("#total-repairs-all-time-caption");
       const recurringIssuesValue = document.querySelector("#recurring-issues-value");
       const recurringIssuesCaption = document.querySelector("#recurring-issues-caption");
       const repairStatusBreakdown = document.querySelector("#repair-status-breakdown");
       const topVesselsTableBody = document.querySelector("#top-vessels-table-body");
+      const bookingStatusSummary = document.querySelector("#booking-status-summary");
 
       async function fetchAllReportRows(buildQuery) {
         const rows = [];
@@ -552,7 +569,26 @@
         }
       }
 
+      function normalizeRepairStatus(status) {
+        const rawStatus = String(status || "").trim();
+        switch (rawStatus.toLocaleLowerCase()) {
+          case "pending":
+            return "Pending";
+          case "in progress":
+            return "In Progress";
+          case "completed":
+            return "Completed";
+          default:
+            return rawStatus || "Unknown";
+        }
+      }
+
       function renderRepairRecordMetrics(repairs) {
+        totalRepairsAllTimeValue.textContent = String(repairs.length);
+        totalRepairsAllTimeCaption.textContent = repairs.length
+          ? "All repair records"
+          : "No repair records available";
+
         const now = new Date();
         const startOfWeek = new Date(now);
         startOfWeek.setHours(0, 0, 0, 0);
@@ -592,7 +628,7 @@
 
         const statusCounts = new Map();
         repairs.forEach((repair) => {
-          const status = String(repair.status || "Unknown");
+          const status = normalizeRepairStatus(repair.status);
           statusCounts.set(status, (statusCounts.get(status) || 0) + 1);
         });
 
@@ -704,6 +740,66 @@
         topVesselsTableBody.replaceChildren(row);
       }
 
+      async function loadBookingStatusSummary() {
+        try {
+          const bookings = await fetchAllReportRows((start, end) =>
+            supabaseClient
+              .from("bookings")
+              .select("id, status")
+              .order("id", { ascending: true })
+              .range(start, end),
+          );
+          const counts = { pending: 0, approved: 0, rejected: 0 };
+
+          bookings.forEach((booking) => {
+            const status = String(booking.status || "").trim().toLocaleLowerCase();
+            if (Object.prototype.hasOwnProperty.call(counts, status)) {
+              counts[status] += 1;
+            }
+          });
+
+          bookingStatusSummary.replaceChildren();
+          if (bookings.length === 0) {
+            const emptyMessage = document.createElement("div");
+            emptyMessage.className = "empty-state";
+            emptyMessage.textContent = "No booking records available.";
+            bookingStatusSummary.append(emptyMessage);
+            return;
+          }
+
+          const totalKnownStatusBookings = Object.values(counts)
+            .reduce((total, count) => total + count, 0);
+          ["pending", "approved", "rejected"].forEach((status) => {
+            const row = document.createElement("div");
+            row.className = "status-row";
+            const meta = document.createElement("div");
+            meta.className = "status-meta";
+            const label = document.createElement("span");
+            label.textContent = status[0].toUpperCase() + status.slice(1);
+            const value = document.createElement("strong");
+            value.textContent = String(counts[status]);
+            meta.append(label, value);
+
+            const track = document.createElement("div");
+            track.className = "bar-track";
+            const bar = document.createElement("div");
+            bar.className = "bar";
+            bar.style.width = totalKnownStatusBookings
+              ? `${(counts[status] / totalKnownStatusBookings) * 100}%`
+              : "0%";
+            track.append(bar);
+            row.append(meta, track);
+            bookingStatusSummary.append(row);
+          });
+        } catch (error) {
+          console.error("Unable to load booking status summary.", error);
+          const errorMessage = document.createElement("div");
+          errorMessage.className = "empty-state";
+          errorMessage.textContent = "Booking status summary is unavailable.";
+          bookingStatusSummary.replaceChildren(errorMessage);
+        }
+      }
+
       async function loadRepairMetrics() {
         let repairs;
         try {
@@ -721,6 +817,8 @@
           newRepairRecordsWeekCaption.textContent = "Unable to load repair records";
           totalRepairsMonthValue.textContent = "Unavailable";
           totalRepairsMonthCaption.textContent = "Unable to load repair records";
+          totalRepairsAllTimeValue.textContent = "Unavailable";
+          totalRepairsAllTimeCaption.textContent = "Unable to load repair records";
           recurringIssuesValue.textContent = "Unavailable";
           recurringIssuesCaption.textContent = "Unable to load repair records";
           repairStatusBreakdown.textContent = "Repair statuses are unavailable.";
@@ -744,6 +842,7 @@
       }
 
       loadRepairMetrics();
+      loadBookingStatusSummary();
     </script>
     <script defer src="notification-dropdown.js"></script>
     <script defer src="topbar-consistency.js"></script>

@@ -1443,7 +1443,7 @@
             <article class="metric-card">
               <div>
                 <span class="metric-label">Pending Repairs</span>
-                <strong class="metric-value">3</strong>
+                <strong class="metric-value" id="pending-repairs" aria-live="polite">Loading...</strong>
                 <span class="metric-caption">Awaiting completion</span>
               </div>
               <span class="metric-icon amber" aria-hidden="true">
@@ -1455,7 +1455,7 @@
             <article class="metric-card">
               <div>
                 <span class="metric-label">Upcoming Maintenance</span>
-                <strong class="metric-value">5</strong>
+                <strong class="metric-value" id="upcoming-maintenance" aria-live="polite">Loading...</strong>
                 <span class="metric-caption">Due in the next 30 days</span>
               </div>
               <span class="metric-icon blue" aria-hidden="true">
@@ -1468,7 +1468,7 @@
             <article class="metric-card">
               <div>
                 <span class="metric-label">Completed Jobs</span>
-                <strong class="metric-value">9</strong>
+                <strong class="metric-value" id="completed-jobs" aria-live="polite">Loading...</strong>
                 <span class="metric-caption">This month</span>
               </div>
               <span class="metric-icon green" aria-hidden="true">
@@ -1653,6 +1653,12 @@
       const resultsSummary = document.querySelector("#results-summary");
       const vesselCount = document.querySelector("#vessel-count");
       const totalVessels = document.querySelector("#total-vessels");
+      const pendingRepairs = document.querySelector("#pending-repairs");
+      const upcomingMaintenance = document.querySelector("#upcoming-maintenance");
+      const completedJobs = document.querySelector("#completed-jobs");
+      const pendingRepairsCaption = pendingRepairs.nextElementSibling;
+      const upcomingMaintenanceCaption = upcomingMaintenance.nextElementSibling;
+      const completedJobsCaption = completedJobs.nextElementSibling;
       const toast = document.querySelector("#toast");
       const toastMessage = document.querySelector("#toast-message");
       let totalRegisteredVessels = 0;
@@ -1804,6 +1810,71 @@
               </td>
             </tr>`;
           resultsSummary.textContent = "The vessel directory is unavailable.";
+        }
+
+        function formatLocalDate(date) {
+          return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        }
+
+        async function loadDashboardMetric(element, caption, label, query) {
+          try {
+            const { count, error } = await query;
+            if (error) throw error;
+            if (count === null) {
+              throw new Error(`Supabase did not return the ${label} count.`);
+            }
+
+            element.textContent = String(count);
+          } catch (error) {
+            console.error(`Unable to load ${label}.`, error);
+            element.textContent = "—";
+            caption.textContent = `${label} unavailable`;
+            showToast(`${label} could not be loaded.`);
+          }
+        }
+
+        function loadDashboardMetrics() {
+          const now = new Date();
+          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const upcomingEnd = new Date(today);
+          upcomingEnd.setDate(upcomingEnd.getDate() + 30);
+          const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+          const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+          return Promise.all([
+            loadDashboardMetric(
+              pendingRepairs,
+              pendingRepairsCaption,
+              "Pending repairs",
+              supabaseClient
+                .from("repairs")
+                .select("id", { count: "exact", head: true })
+                .in("status", ["Pending", "In Progress"]),
+            ),
+            loadDashboardMetric(
+              upcomingMaintenance,
+              upcomingMaintenanceCaption,
+              "Upcoming maintenance",
+              supabaseClient
+                .from("maintenance_occurrences")
+                .select("id", { count: "exact", head: true })
+                .in("status", ["scheduled", "in_progress"])
+                .is("completed_at", null)
+                .gt("due_date", formatLocalDate(today))
+                .lte("due_date", formatLocalDate(upcomingEnd)),
+            ),
+            loadDashboardMetric(
+              completedJobs,
+              completedJobsCaption,
+              "Completed jobs",
+              supabaseClient
+                .from("repairs")
+                .select("id", { count: "exact", head: true })
+                .eq("status", "Completed")
+                .gte("repair_date", formatLocalDate(monthStart))
+                .lt("repair_date", formatLocalDate(nextMonthStart)),
+            ),
+          ]);
         }
 
         async function loadVessels() {
@@ -2013,6 +2084,7 @@
       initializeProtectedPage().then((authenticatedProfile) => {
         if (authenticatedProfile) {
           isAdmin = authenticatedProfile.profile.role === "admin";
+          loadDashboardMetrics();
           loadVessels();
           loadRecurringIssueCount().catch((error) => {
             console.error("Unexpected error loading the recurring-issue summary.", error);
