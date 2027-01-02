@@ -1310,100 +1310,6 @@
       const aiDiscardButton = document.querySelector("#ai-discard-button");
       const aiUseButton = document.querySelector("#ai-use-button");
 
-      function mockAiSuggest(text) {
-        const normalizedText = String(text || "").toLocaleLowerCase();
-
-        if (normalizedText.includes("overheat") ||
-            normalizedText.includes("engine") ||
-            normalizedText.includes("noise")) {
-          return {
-            areas: [
-              "Inspect the cooling system.",
-              "Check coolant level and circulation.",
-              "Inspect belts, hoses and possible leaks.",
-              "Investigate the source of unusual noise.",
-            ],
-            checklist: [
-              "Coolant level",
-              "Belts & hoses condition",
-              "Leak points",
-              "Noise source location",
-            ],
-            description: "Initial inspection indicates possible cooling system issue and abnormal noise. Verify coolant level and circulation, check belts, hoses, and leak points, and locate source of unusual noise before confirming repair scope.",
-            precautions: [
-              "Allow engine to cool before inspection.",
-              "Wear protective gloves.",
-              "Isolate power/machinery before work.",
-            ],
-          };
-        }
-
-        if (normalizedText.includes("hull")) {
-          return {
-            areas: [
-              "Inspect the hull exterior for damage.",
-              "Check suspected impact or abrasion areas.",
-              "Inspect seams, joints and fittings.",
-              "Assess underwater fouling or coating damage.",
-            ],
-            checklist: [
-              "Hull surface damage",
-              "Seam and joint condition",
-              "Fittings and penetrations",
-              "Coating or fouling condition",
-            ],
-            description: "Initial inspection indicates possible hull damage or deterioration. Verify the affected area, inspect seams, joints and fittings, and assess coating condition before confirming repair scope.",
-            precautions: [
-              "Secure the vessel and use appropriate fall protection.",
-              "Use suitable PPE and follow confined-space controls where applicable.",
-            ],
-          };
-        }
-
-        if (normalizedText.includes("electrical") ||
-            normalizedText.includes("wire")) {
-          return {
-            areas: [
-              "Inspect the affected electrical circuit.",
-              "Check wiring, connectors and terminals.",
-              "Inspect fuses, switches and control components.",
-              "Verify the power supply and grounding.",
-            ],
-            checklist: [
-              "Circuit protection",
-              "Wiring and connectors",
-              "Switches and controls",
-              "Grounding and power supply",
-            ],
-            description: "Initial inspection indicates a possible electrical fault. Verify the affected circuit, inspect wiring, connectors, terminals and protective devices, and confirm power supply and grounding before confirming repair scope.",
-            precautions: [
-              "Isolate electrical power before inspection.",
-              "Use insulated tools and appropriate electrical PPE.",
-            ],
-          };
-        }
-
-        return {
-          areas: [
-            "Inspect the reported fault area.",
-            "Check related components and operating condition.",
-            "Look for visible damage, wear or leaks.",
-            "Confirm the symptoms under safe test conditions.",
-          ],
-          checklist: [
-            "Visible damage",
-            "Component condition",
-            "Leak or wear points",
-            "Operating symptom",
-          ],
-          description: "Initial inspection indicates a reported operating fault. Verify the affected area, inspect related components for damage or wear, and reproduce the symptom under safe conditions before confirming repair scope.",
-          precautions: [
-            "Follow the vessel and equipment safety procedures.",
-            "Isolate hazardous energy and use suitable PPE.",
-          ],
-        };
-      }
-
       function updateAiSuggestButton() {
         aiSuggestButton.disabled = repairDescriptionInput.value.trim().length < 10;
       }
@@ -1421,36 +1327,65 @@
         aiErrorBanner.hidden = true;
       });
 
-      aiSuggestButton.addEventListener("click", () => {
-        const description = repairDescriptionInput.value.trim();
-        if (description.length < 10) return;
+      aiSuggestButton.addEventListener("click", async () => {
+        const repairDescription = repairDescriptionInput.value.trim();
+        if (repairDescription.length < 10) return;
 
         aiSuggestButton.disabled = true;
         aiSuggestButton.innerHTML = '<span class="ai-assistant-loading"><span class="ai-spinner" aria-hidden="true"></span>Analysing description...</span>';
         aiErrorBanner.hidden = true;
         aiSuggestionPanel.hidden = true;
 
-        window.setTimeout(() => {
-          if (description.toLocaleUpperCase().includes("ERROR")) {
+        try {
+          let result;
+          try {
+            result = await supabaseClient.functions.invoke(
+              'ai-repair-suggestion',
+              { body: { description: repairDescription } },
+            );
+          } catch (error) {
+            console.error("Unable to request an AI repair suggestion.", error);
             aiErrorBanner.hidden = false;
-          } else {
-            const suggestion = mockAiSuggest(description);
-            renderAiList(aiInspectionAreas, suggestion.areas);
-            aiInspectionChecklist.replaceChildren(...suggestion.checklist.map((item) => {
-              const label = document.createElement("label");
-              const checkbox = document.createElement("input");
-              checkbox.type = "checkbox";
-              label.append(checkbox, document.createTextNode(item));
-              return label;
-            }));
-            aiSuggestedDescription.value = suggestion.description;
-            renderAiList(aiSafetyPrecautions, suggestion.precautions);
-            aiSuggestionPanel.hidden = false;
+            return;
           }
 
+          const { data, error } = result;
+          if (error) {
+            console.error("Unable to generate an AI repair suggestion.", error);
+            aiErrorBanner.hidden = false;
+            return;
+          }
+
+          if (
+            !data ||
+            !Array.isArray(data.areas) ||
+            !data.areas.every((item) => typeof item === "string") ||
+            !Array.isArray(data.checklist) ||
+            !data.checklist.every((item) => typeof item === "string") ||
+            typeof data.description !== "string" ||
+            !Array.isArray(data.precautions) ||
+            !data.precautions.every((item) => typeof item === "string")
+          ) {
+            console.error("The AI repair suggestion response has an invalid format.");
+            aiErrorBanner.hidden = false;
+            return;
+          }
+
+          renderAiList(aiInspectionAreas, data.areas);
+          aiInspectionChecklist.replaceChildren(...data.checklist.map((item) => {
+            const label = document.createElement("label");
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            label.append(checkbox, document.createTextNode(item));
+            return label;
+          }));
+          aiSuggestedDescription.value = data.description;
+          renderAiList(aiSafetyPrecautions, data.precautions);
+          aiSuggestionPanel.hidden = false;
+        } finally {
           aiSuggestButton.textContent = "✨ Suggest with AI";
           updateAiSuggestButton();
-        }, 1200);
+        }
       });
 
       aiDiscardButton.addEventListener("click", () => {
