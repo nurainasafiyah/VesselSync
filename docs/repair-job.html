@@ -481,8 +481,8 @@
 
       .ai-assistant {
         display: grid;
-        gap: 8px;
-        margin-top: 2px;
+        gap: 10px;
+        margin-top: 6px;
       }
 
       .repair-description-label-row {
@@ -490,6 +490,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
+        flex-wrap: wrap;
       }
 
       .repair-description-label-row label {
@@ -499,21 +500,26 @@
       .ai-assistant-helper {
         margin: 0;
         color: #858e99;
-        font-size: 9px;
-        line-height: 1.5;
+        font-size: 10px;
+        line-height: 1.55;
       }
 
       .ai-assistant-button {
         justify-self: start;
-        min-height: 36px;
+        min-height: 38px;
         padding: 0 14px;
         border: 1px solid #800000;
         border-radius: 7px;
         background: #800000;
         color: #fff;
         cursor: pointer;
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 610;
+        white-space: nowrap;
+        transition:
+          border-color 140ms ease,
+          background-color 140ms ease,
+          opacity 140ms ease;
       }
 
       .ai-assistant-button:hover:not(:disabled) {
@@ -529,12 +535,13 @@
       .ai-assistant-loading {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 9px;
       }
 
       .ai-spinner {
         width: 13px;
         height: 13px;
+        flex: 0 0 13px;
         border: 2px solid rgb(255 255 255 / 45%);
         border-top-color: #fff;
         border-radius: 50%;
@@ -542,22 +549,40 @@
       }
 
       .ai-error-banner {
-        padding: 9px 11px;
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 11px 13px;
         border: 1px solid #efc6c6;
         border-radius: 7px;
         background: #fff5f5;
         color: #b42318;
-        font-size: 10px;
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      .ai-error-banner::before {
+        display: grid;
+        width: 18px;
+        height: 18px;
+        flex: 0 0 18px;
+        place-items: center;
+        border-radius: 50%;
+        background: #fbe4e4;
+        content: "!";
+        font-size: 11px;
+        font-weight: 700;
       }
 
       .ai-suggestion-panel {
         display: grid;
-        gap: 16px;
-        padding: 16px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 15px;
         border: 1px solid #e1e4e8;
-        border-radius: 9px;
-        background: #fff;
-        box-shadow: 0 8px 24px rgb(31 40 49 / 8%);
+        border-radius: 10px;
+        background: #f8f9fb;
+        box-shadow: 0 5px 16px rgb(31 40 49 / 6%);
       }
 
       .ai-suggestion-panel[hidden],
@@ -567,72 +592,105 @@
 
       .ai-suggestion-section {
         display: grid;
-        gap: 7px;
+        min-width: 0;
+        align-content: start;
+        gap: 9px;
+        padding: 13px;
+        border: 1px solid #e8ebef;
+        border-radius: 8px;
+        background: #fff;
+      }
+
+      .ai-suggestion-section:nth-child(3) {
+        grid-column: 1 / -1;
       }
 
       .ai-suggestion-section h4 {
         margin: 0;
         color: #39434e;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 650;
+        line-height: 1.4;
       }
 
       .ai-suggestion-section ul {
         margin: 0;
         padding-left: 18px;
         color: #59646f;
-        font-size: 10px;
-        line-height: 1.55;
+        font-size: 11px;
+        line-height: 1.6;
       }
 
       .ai-checklist {
         display: grid;
-        gap: 6px;
+        gap: 8px;
       }
 
       .ai-checklist label {
         display: flex;
-        align-items: center;
-        gap: 7px;
+        align-items: flex-start;
+        gap: 8px;
         color: #59646f;
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 400;
+        line-height: 1.5;
       }
 
-      .ai-suggestion-section textarea {
+      .ai-suggestion-panel .ai-checklist input {
+        width: 16px;
+        height: 16px;
+        min-height: 16px;
+        flex: 0 0 16px;
+        margin: 2px 0 0;
+        padding: 0;
+        accent-color: #800000;
+      }
+
+      .ai-suggestion-panel .ai-suggestion-section textarea {
+        width: 100%;
         min-height: 92px;
-        padding: 10px 11px;
+        padding: 11px 12px;
         border: 1px solid #dfe3e8;
         border-radius: 7px;
         background: #fff;
         color: #37414c;
         font: inherit;
-        font-size: 10px;
-        line-height: 1.55;
+        font-size: 11px;
+        line-height: 1.6;
         resize: vertical;
       }
 
+      .ai-disclaimer,
+      .ai-suggestion-actions {
+        grid-column: 1 / -1;
+      }
+
       .ai-disclaimer {
-        margin: 0;
+        margin: 2px 0 0;
         color: #858e99;
-        font-size: 9px;
-        line-height: 1.5;
+        font-size: 10px;
+        line-height: 1.55;
       }
 
       .ai-suggestion-actions {
         display: flex;
         justify-content: flex-end;
-        gap: 20px;
+        gap: 10px;
+        padding-top: 12px;
+        border-top: 1px solid #e8ebef;
       }
 
       .ai-discard-button,
       .ai-use-button {
-        min-height: 36px;
+        min-height: 38px;
         padding: 0 14px;
         border-radius: 7px;
         cursor: pointer;
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 610;
+        transition:
+          border-color 140ms ease,
+          background-color 140ms ease;
       }
 
       .ai-discard-button {
@@ -641,10 +699,20 @@
         color: #65707c;
       }
 
+      .ai-discard-button:hover {
+        border-color: #c7cdd4;
+        background: #f8f9fb;
+      }
+
       .ai-use-button {
         border: 1px solid #800000;
         background: #800000;
         color: #fff;
+      }
+
+      .ai-use-button:hover {
+        border-color: #620000;
+        background: #620000;
       }
 
       @keyframes ai-spin {
@@ -984,6 +1052,23 @@
         }
       }
 
+      @media (max-width: 720px) {
+        .ai-suggestion-panel {
+          grid-template-columns: minmax(0, 1fr);
+          padding: 12px;
+        }
+
+        .ai-suggestion-section:nth-child(3),
+        .ai-disclaimer,
+        .ai-suggestion-actions {
+          grid-column: auto;
+        }
+
+        .ai-suggestion-actions {
+          flex-wrap: wrap;
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -1189,7 +1274,7 @@
                       Describe the problem and let AI suggest inspection areas, checklist, and repair wording.
                     </p>
                     <div class="ai-error-banner" id="ai-error-banner" role="alert" hidden>
-                      AI suggestion unavailable. Please try again.
+                      Could not generate a suggestion. Please try again shortly.
                     </div>
                     <section class="ai-suggestion-panel" id="ai-suggestion-panel" aria-label="AI repair suggestions" hidden>
                       <div class="ai-suggestion-section">
@@ -1309,9 +1394,11 @@
       const aiSafetyPrecautions = document.querySelector("#ai-safety-precautions");
       const aiDiscardButton = document.querySelector("#ai-discard-button");
       const aiUseButton = document.querySelector("#ai-use-button");
+      let isAiGenerating = false;
 
       function updateAiSuggestButton() {
-        aiSuggestButton.disabled = repairDescriptionInput.value.trim().length < 10;
+        aiSuggestButton.disabled =
+          isAiGenerating || repairDescriptionInput.value.trim().length < 10;
       }
 
       function renderAiList(element, items) {
@@ -1322,6 +1409,38 @@
         }));
       }
 
+      function showAiError(message) {
+        aiErrorBanner.textContent = message;
+        aiErrorBanner.hidden = false;
+      }
+
+      async function requestAiSuggestion(repairDescription) {
+        const maxAttempts = 3;
+        let result;
+
+        for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+          result = await supabaseClient.functions.invoke(
+            'ai-repair-suggestion',
+            { body: { description: repairDescription } },
+          );
+
+          const status = result.error && result.error.context
+            ? result.error.context.status
+            : null;
+          const canRetry = [502, 503, 504].includes(status);
+          if (!result.error || !canRetry || attempt === maxAttempts - 1) {
+            return result;
+          }
+
+          aiSuggestButton.innerHTML = '<span class="ai-assistant-loading"><span class="ai-spinner" aria-hidden="true"></span>AI service busy; retrying...</span>';
+          await new Promise((resolve) => {
+            window.setTimeout(resolve, 1000 * (attempt + 1));
+          });
+        }
+
+        return result;
+      }
+
       repairDescriptionInput.addEventListener("input", () => {
         updateAiSuggestButton();
         aiErrorBanner.hidden = true;
@@ -1329,30 +1448,43 @@
 
       aiSuggestButton.addEventListener("click", async () => {
         const repairDescription = repairDescriptionInput.value.trim();
-        if (repairDescription.length < 10) return;
+        if (isAiGenerating || repairDescription.length < 10) return;
 
+        isAiGenerating = true;
         aiSuggestButton.disabled = true;
+        aiSuggestButton.setAttribute("aria-busy", "true");
         aiSuggestButton.innerHTML = '<span class="ai-assistant-loading"><span class="ai-spinner" aria-hidden="true"></span>Analysing description...</span>';
         aiErrorBanner.hidden = true;
         aiSuggestionPanel.hidden = true;
+        aiInspectionAreas.replaceChildren();
+        aiInspectionChecklist.replaceChildren();
+        aiSuggestedDescription.value = "";
+        aiSafetyPrecautions.replaceChildren();
 
         try {
           let result;
           try {
-            result = await supabaseClient.functions.invoke(
-              'ai-repair-suggestion',
-              { body: { description: repairDescription } },
-            );
+            result = await requestAiSuggestion(repairDescription);
           } catch (error) {
             console.error("Unable to request an AI repair suggestion.", error);
-            aiErrorBanner.hidden = false;
+            showAiError("Could not reach the AI service. Check your connection and try again.");
             return;
           }
 
           const { data, error } = result;
           if (error) {
             console.error("Unable to generate an AI repair suggestion.", error);
-            aiErrorBanner.hidden = false;
+            const status = error.context ? error.context.status : null;
+            showAiError(
+              [502, 503, 504].includes(status)
+                ? "The AI service is temporarily busy. Please try again shortly."
+                : "Could not generate a suggestion. Please check your connection and try again.",
+            );
+            return;
+          }
+
+          if (repairDescriptionInput.value.trim() !== repairDescription) {
+            showAiError("The repair description changed while generating. Request a new suggestion for the updated text.");
             return;
           }
 
@@ -1367,7 +1499,7 @@
             !data.precautions.every((item) => typeof item === "string")
           ) {
             console.error("The AI repair suggestion response has an invalid format.");
-            aiErrorBanner.hidden = false;
+            showAiError("The AI returned an unexpected response. Please try again.");
             return;
           }
 
@@ -1383,6 +1515,8 @@
           renderAiList(aiSafetyPrecautions, data.precautions);
           aiSuggestionPanel.hidden = false;
         } finally {
+          isAiGenerating = false;
+          aiSuggestButton.removeAttribute("aria-busy");
           aiSuggestButton.textContent = "✨ Suggest with AI";
           updateAiSuggestButton();
         }
